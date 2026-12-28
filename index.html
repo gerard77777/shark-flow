@@ -1,0 +1,5027 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="soft-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; img-src 'self' data: blob:;">
+<title>Shark Flow — the period tracker with teeth!</title>
+<style>
+/* ===== src/ui/tokens.css ===== */
+/* src/ui/tokens.css — LunaFlow design tokens (BRIEF §2.1, §2.5). */
+
+:root {
+  /* Base spacing and layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --touch-min: 44px;
+
+  /* Theme-specific tokens (default: soft-light) */
+  --canvas: #FAF7F5;
+  --surface: #FFFFFF;
+  --surface-inset: #F5EFEA;
+  --accent-primary: #D88C9A;
+  --accent-secondary: #95B2A0;
+  --accent-tertiary: #B5A1C8;
+  --accent-warm: #E2A78E;
+  --text-primary: #352C36;
+  --text-muted: #736675;
+}
+
+[data-theme="soft-light"] {
+  /* Botanical Pastel — default (BRIEF §2.5) */
+  --canvas: #FAF7F5;
+  --surface: #FFFFFF;
+  --surface-inset: #F5EFEA;
+  --accent-primary: #D88C9A;
+  --accent-secondary: #95B2A0;
+  --accent-tertiary: #B5A1C8;
+  --accent-warm: #E2A78E;
+  --text-primary: #352C36;
+  --text-muted: #736675;
+}
+
+[data-theme="hormona"] {
+  /* Hormona Editorial (BRIEF §2.5) */
+  --canvas: #FFF8F4;
+  --surface: #FFFFFF;
+  --surface-inset: #FDF1EA;
+  --accent-primary: #C86D7B;
+  --accent-secondary: #84A99B;
+  --accent-tertiary: #B9A3CC;
+  --accent-warm: #DFA86B;
+  --text-primary: #3D2936;
+  --text-muted: #8C7580;
+}
+
+[data-theme="shark-week"] {
+  /* Ocean Mist (BRIEF §2.5) */
+  --canvas: #EEF6F8;
+  --surface: #FFFFFF;
+  --surface-inset: #E3F0F3;
+  --accent-primary: #C94A5A; /* Week of Blood crimson */
+  --accent-secondary: #2E7F8F; /* Deep ocean teal */
+  --accent-tertiary: #6EB2A8; /* Seafoam sage */
+  --accent-warm: #6C7BA8; /* Twilight kelp */
+  --text-primary: #1A2E3B; /* WCAG AA deep navy text */
+  --text-muted: #4A5D6A;
+}
+
+/* Focus ring for accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
+/* ===== src/ui/animations.css ===== */
+/* src/ui/animations.css — LunaFlow gentle motion (BRIEF §2.1).
+ * Every continuous/entrance animation degrades to instant under
+ * `@media (prefers-reduced-motion: reduce)`. */
+
+/* Slow breathing halo around Today's cycle-phase ring (BRIEF §2.1). */
+@keyframes lf-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-primary) 45%, transparent);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent-primary) 0%, transparent);
+    transform: scale(1.03);
+  }
+}
+
+/* Smooth step fade-in for onboarding wizard steps (BRIEF §2.1, §2.2). */
+@keyframes lf-step-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Gentle SVG stroke draw-in on sinusoidal hormone curves (BRIEF §2.1). */
+@keyframes lf-stroke-draw {
+  from {
+    stroke-dashoffset: var(--lf-path-length, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Soft bottom-sheet drawer slide-up (BRIEF §2.1). */
+@keyframes lf-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Playful Shark Week: shark fin bob + swim glide (BRIEF §2.5). */
+@keyframes lf-shark-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+@keyframes lf-shark-swim {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: translateX(112%);
+  }
+}
+
+/* --- Animation utility classes ------------------------------------- */
+
+.lf-phase-ring {
+  animation: lf-breathe 4s ease-in-out infinite;
+}
+
+.lf-onboarding-step {
+  animation: lf-step-fade-in 0.35s ease-out both;
+}
+
+.lf-hormone-path {
+  stroke-dasharray: var(--lf-path-length, 1000);
+  animation: lf-stroke-draw 1.6s ease-out both;
+}
+
+.lf-bottom-sheet {
+  animation: lf-sheet-slide-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.lf-shark-fin,
+.lf-shark-body {
+  animation: lf-shark-bob 3.2s ease-in-out infinite;
+}
+
+.lf-shark-swimmer {
+  animation: lf-shark-swim 18s linear infinite;
+}
+
+/* --- Accessibility: reduce-motion kill switch (BRIEF §2.1, §2.5) ------ */
+@media (prefers-reduced-motion: reduce) {
+  .lf-phase-ring,
+  .lf-onboarding-step,
+  .lf-hormone-path,
+  .lf-bottom-sheet,
+  .lf-shark-fin,
+  .lf-shark-body,
+  .lf-shark-swimmer {
+    animation: none;
+  }
+
+  .lf-hormone-path {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ===== src/ui/app.css ===== */
+/* src/ui/app.css — LunaFlow responsive mobile-first shell (BRIEF §2.1). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--canvas);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* --- Mobile-first layout -------------------------------------------- */
+
+.lf-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px; /* mobile card column; widens on desktop below */
+  margin: 0 auto;
+}
+
+.lf-main {
+  flex: 1;
+  padding: var(--space-4);
+  padding-bottom: calc(var(--touch-min) + var(--space-6)); /* clear bottom tab bar */
+}
+
+/* Desktop / wide viewports: side-by-side, roomier column (BRIEF §2.1 parity). */
+@media (min-width: 960px) {
+  .lf-app {
+    max-width: 960px;
+  }
+
+  .lf-main {
+    padding: var(--space-6);
+  }
+}
+
+/* --- Cards ---------------------------------------------------------- */
+
+.lf-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: 0 1px 3px rgba(53, 44, 54, 0.08);
+}
+
+.lf-card + .lf-card {
+  margin-top: var(--space-3);
+}
+
+.lf-card--inset {
+  background: var(--surface-inset);
+  box-shadow: none;
+}
+
+/* --- Touch targets (BRIEF §2.1: >= 44px) ------------------------------- */
+
+.lf-btn,
+.lf-tab,
+.lf-toggle input,
+.lf-input {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+
+.lf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--accent-primary);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: var(--space-3) var(--space-5);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lf-btn--ghost {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--accent-secondary);
+}
+
+.lf-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --- Bottom tab navigation (Today / Calendar / Insights / Backup) ------- */
+
+.lf-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  background: var(--surface);
+  border-top: 1px solid var(--surface-inset);
+  padding: var(--space-1) var(--space-2);
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  z-index: 20;
+}
+
+.lf-tabbar-inner {
+  display: flex;
+  width: 100%;
+  max-width: 480px;
+}
+
+.lf-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lf-tab[aria-selected="true"],
+.lf-tab--active {
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+/* --- On-Device privacy badge (BRIEF §2.2 step 1) ----------------------- */
+
+.lf-privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* --- Onboarding wizard (BRIEF §2.2) ---------------------------------- */
+
+.lf-onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.lf-onboarding-step {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.lf-onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.lf-onboarding-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-inset);
+  border: 1px solid var(--accent-secondary);
+}
+
+.lf-onboarding-dot--active {
+  background: var(--accent-primary);
+}
+
+/* --- Form controls --------------------------------------------------- */
+
+.lf-input,
+.lf-select {
+  width: 100%;
+  border: 1px solid var(--accent-secondary);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 1rem;
+  padding: var(--space-3);
+}
+
+.lf-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  cursor: pointer;
+}
+
+.lf-toggle input {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+/* --- Interactive plot region (BRIEF §2.1 touch scrubbing) --------------- */
+
+.lf-scrub-plot {
+  touch-action: none;
+  width: 100%;
+}
+
+/* ==========================================================================
+   Chunk 2D — calendar grid, log drawer sheet, chips/ratings, insights cards,
+   backup/settings controls. WCAG AA: body text uses --text-primary on light
+   surfaces (>= 4.5:1); tinted fills are color-mix() over --surface with a
+   solid --surface-inset fallback for older engines.
+   ========================================================================== */
+
+/* Error text token (no error colour exists in tokens.css yet). */
+:root {
+  --lf-error-text: #8E3543;
+}
+[data-theme="hormona"] {
+  --lf-error-text: #96354B;
+}
+[data-theme="shark-week"] {
+  --lf-error-text: #A03242;
+}
+
+/* --- Calendar month grid (Chunk 2C contract) ----------------------------- */
+
+.lf-cal-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lf-cal-title {
+  flex: 1;
+  text-align: center;
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.lf-cal-nav,
+.lf-cal-today {
+  padding: var(--space-2) var(--space-3);
+}
+
+.lf-cal-weekdays,
+.lf-cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+}
+
+.lf-cal-weekdays {
+  margin-bottom: var(--space-1);
+}
+
+.lf-cal-weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: var(--space-1) 0;
+}
+
+.lf-cal-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lf-cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: var(--touch-min);
+  padding: var(--space-1) 2px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lf-cal-day--out {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lf-cal-day--today {
+  box-shadow: inset 0 0 0 2px var(--accent-secondary);
+}
+
+.lf-cal-day--today .lf-cal-daynum {
+  font-weight: 800;
+}
+
+.lf-cal-day--period {
+  background: var(--surface-inset);
+  background: color-mix(in srgb, var(--accent-primary) 22%, var(--surface));
+}
+
+.lf-cal-day--spotting {
+  background: var(--surface-inset);
+  background: color-mix(in srgb, var(--accent-primary) 10%, var(--surface));
+}
+
+.lf-cal-day--predicted-period {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-primary) 55%, var(--surface));
+  border-radius: var(--radius-sm);
+}
+
+.lf-cal-day--fertile {
+  background: var(--surface-inset);
+  background: color-mix(in srgb, var(--accent-secondary) 20%, var(--surface));
+}
+
+.lf-cal-day--ovulation {
+  box-shadow: inset 0 0 0 2px var(--accent-warm);
+}
+
+.lf-cal-daynum {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.lf-energy-dots {
+  display: flex;
+  gap: 2px;
+}
+
+.lf-energy-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-secondary);
+}
+
+.lf-cal-symptom-dot {
+  color: var(--accent-warm);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* --- Log drawer bottom sheet (Chunk 2C contract) ------------------------- */
+
+.lf-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 28, 36, 0.45);
+  z-index: 40;
+}
+
+.lf-bottom-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-4);
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 24px rgba(35, 28, 36, 0.18);
+  z-index: 50;
+}
+
+.lf-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lf-sheet-title {
+  flex: 1;
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.lf-sheet-close {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.lf-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lf-sheet-section {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0 0 calc(var(--space-1) * -1);
+}
+
+.lf-sheet-errors:not(:empty) {
+  color: var(--lf-error-text);
+  font-weight: 600;
+}
+
+.lf-sheet-errors ul {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+.lf-sheet-notes {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  font: inherit;
+}
+
+.lf-sheet-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* --- Chips & ratings (Chunk 2C contract) -------------------------------- */
+
+.lf-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lf-chip {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--accent-secondary);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lf-chip[aria-pressed="true"] {
+  background: var(--surface-inset);
+  background: color-mix(in srgb, var(--accent-primary) 16%, var(--surface));
+  border-color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.lf-chip--rating {
+  border-radius: var(--radius-md);
+  min-width: var(--touch-min);
+}
+
+.lf-chip--clear {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.lf-rating {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lf-rating-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* --- Insights tab ------------------------------------------------------- */
+
+.lf-insights-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lf-insights-title {
+  font-size: 1.0625rem;
+  margin: 0 0 var(--space-2);
+}
+
+.lf-insights-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.lf-insights-fact-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.lf-insights-fact-value {
+  margin: 0;
+  font-weight: 600;
+}
+
+.lf-insights-note {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  margin: var(--space-2) 0 0;
+}
+
+.lf-horizon-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lf-horizon-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface-inset);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+.lf-horizon-cycle {
+  font-weight: 700;
+}
+
+.lf-horizon-dates {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.lf-insight-card {
+  background: var(--surface-inset);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.lf-insight-card-title {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.lf-insight-card-message {
+  margin: var(--space-1) 0 0;
+}
+
+.lf-insight-card-meta {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  margin: var(--space-2) 0 0;
+}
+
+.lf-energy-delta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+  margin: var(--space-2) 0 0;
+}
+
+.lf-energy-delta-arrow {
+  font-weight: 800;
+}
+
+.lf-energy-delta--down .lf-energy-delta-arrow {
+  color: var(--lf-error-text);
+}
+
+.lf-disclaimer {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: var(--space-3) 0 0;
+}
+
+/* --- Backup / settings tab ------------------------------------------------ */
+
+.lf-backup-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lf-theme-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lf-theme-option--active {
+  border-color: var(--accent-primary);
+  background: var(--surface-inset);
+  background: color-mix(in srgb, var(--accent-primary) 14%, var(--surface));
+  font-weight: 700;
+}
+
+.lf-status {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9375rem;
+}
+
+.lf-status--ok {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.lf-status--error {
+  color: var(--lf-error-text);
+  font-weight: 600;
+}
+
+.lf-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.lf-btn--danger {
+  background: transparent;
+  color: var(--lf-error-text);
+  border: 1px solid var(--lf-error-text);
+}
+
+.lf-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88px;
+  padding: var(--space-4);
+  border: 2px dashed var(--accent-secondary);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.lf-dropzone--dragover {
+  border-color: var(--accent-primary);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+}
+
+.lf-import-preview-host {
+  margin-top: var(--space-3);
+}
+
+.lf-instructions {
+  background: var(--surface-inset);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.lf-instructions ol {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* --- Tab bar icon sizing -------------------------------------------------- */
+
+.lf-tab-icon {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+</style>
+</head>
+<body>
+<div id="lf-app-root" class="lf-app"></div>
+<script>
+"use strict";
+const __lfMods = Object.create(null);
+function __lfRequire(key) {
+  const mod = __lfMods[key];
+  if (!mod) throw new Error("lunaflow bundle: module not registered: " + key);
+  return mod;
+}
+
+/* ===== src/core/schema.js ===== */
+__lfMods["src/core/schema.js"] = (() => { "use strict";
+// src/core/schema.js — LunaFlow v1 frozen data contract (`lunaflow.schema.v1`).
+// Pure Vanilla ESM: zero dependencies, zero DOM/BOM globals. Safe to import in Node.
+//
+// Validation convention (documented for review): validate* functions return an
+// array of human-readable error strings; an empty array means valid. Optional
+// fields may be omitted in imported payloads — parseAndVerifyBackup/replaceState
+// normalize omissions to the defaults defined in BRIEF §3.1.
+
+const SCHEMA_VERSION = "1.0.0";
+
+/** Strict flow enum (BRIEF §3.1). Order is canonical; membership is what matters. */
+const FLOW_VALUES = Object.freeze(["none", "spotting", "light", "medium", "heavy"]);
+
+/** Theme enum (BRIEF §3.1, Addendum #1). */
+const THEME_VALUES = Object.freeze(["soft-light", "hormona", "shark-week", "soft-dusk"]);
+
+/**
+ * Canonical symptom identifier set. Validation only enforces "array of unique
+ * strings" (§3.1); catalog semantics/labels live in src/core/symptomKnowledge.js
+ * (later chunk). Includes the frozen §3 fixture ids.
+ */
+const SYMPTOM_IDS = Object.freeze([
+  "cramps",
+  "lower_back_pain",
+  "headache",
+  "nausea",
+  "bloating",
+  "breast_tenderness",
+  "fatigue",
+  "acne",
+]);
+
+/** Canonical mood identifier set (same convention as SYMPTOM_IDS). */
+const MOOD_IDS = Object.freeze([
+  "calm",
+  "happy",
+  "energized",
+  "low_motivation",
+  "irritable",
+  "anxious",
+  "sad",
+]);
+
+function isLeapYear(year) {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Strict `YYYY-MM-DD` calendar-date check. Rejects impossible dates such as
+ * `2026-02-30` and non-calendar strings (BRIEF §3.1). No Date parsing, so the
+ * two-digit-year quirk of `Date.UTC(0..99)` can never leak in.
+ */
+function isValidIsoDate(str) {
+  if (typeof str !== "string") return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12) return false;
+  const daysInMonth = [
+    31,
+    isLeapYear(year) ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ][month - 1];
+  return day >= 1 && day <= daysInMonth;
+}
+
+/** Strict ISO-8601 UTC timestamp check: `YYYY-MM-DDTHH:mm:ss(.frac)?Z`. */
+function isValidIsoTimestamp(str) {
+  if (typeof str !== "string") return false;
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?Z$/.exec(str);
+  if (!m) return false;
+  if (!isValidIsoDate(m[1])) return false;
+  const hh = Number(m[2]);
+  const mm = Number(m[3]);
+  const ss = Number(m[4]);
+  return hh <= 23 && mm <= 59 && ss <= 59;
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isIntegerInRange(value, lo, hi) {
+  return Number.isInteger(value) && value >= lo && value <= hi;
+}
+
+function isUniqueStringArray(value) {
+  if (!Array.isArray(value)) return false;
+  const seen = new Set();
+  for (const item of value) {
+    if (typeof item !== "string") return false;
+    if (seen.has(item)) return false;
+    seen.add(item);
+  }
+  return true;
+}
+
+/** Fresh profile with every §3.1 default applied. */
+function createDefaultProfile() {
+  return {
+    onboardingCompleted: false,
+    displayName: "",
+    lastPeriodStartDate: null,
+    defaultCycleLengthDays: 28,
+    defaultPeriodDurationDays: 5,
+    lutealLengthDays: 14,
+    irregularCycles: false,
+    showFertileWindow: true,
+    showLhCurve: false,
+    showHormoneWaves: true,
+    backupEmailHint: "",
+    theme: "soft-light",
+  };
+}
+
+/** Fresh empty state envelope (no logs). */
+function createDefaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    profile: createDefaultProfile(),
+    dailyLogs: {},
+  };
+}
+
+/**
+ * Validate a profile object (BRIEF §3.1). Returns string[]; [] means valid.
+ * Omitted optional fields are accepted here and normalized on import.
+ */
+function validateProfile(profile) {
+  const errors = [];
+  if (!isPlainObject(profile)) {
+    return ["profile: expected a plain object"];
+  }
+  const boolFields = [
+    "onboardingCompleted",
+    "irregularCycles",
+    "showFertileWindow",
+    "showLhCurve",
+    "showHormoneWaves",
+  ];
+  for (const field of boolFields) {
+    if (profile[field] !== undefined && typeof profile[field] !== "boolean") {
+      errors.push(`profile.${field}: expected boolean`);
+    }
+  }
+  if (profile.displayName !== undefined) {
+    if (typeof profile.displayName !== "string") {
+      errors.push("profile.displayName: expected string");
+    } else if (profile.displayName.length > 80) {
+      errors.push("profile.displayName: exceeds 80 chars");
+    }
+  }
+  if (
+    profile.lastPeriodStartDate !== undefined &&
+    profile.lastPeriodStartDate !== null &&
+    !isValidIsoDate(profile.lastPeriodStartDate)
+  ) {
+    errors.push("profile.lastPeriodStartDate: expected null or strict YYYY-MM-DD");
+  }
+  if (
+    profile.defaultCycleLengthDays !== undefined &&
+    !isIntegerInRange(profile.defaultCycleLengthDays, 18, 60)
+  ) {
+    errors.push("profile.defaultCycleLengthDays: expected integer 18..60");
+  }
+  if (
+    profile.defaultPeriodDurationDays !== undefined &&
+    !isIntegerInRange(profile.defaultPeriodDurationDays, 1, 10)
+  ) {
+    errors.push("profile.defaultPeriodDurationDays: expected integer 1..10");
+  }
+  if (
+    profile.lutealLengthDays !== undefined &&
+    !isIntegerInRange(profile.lutealLengthDays, 10, 17)
+  ) {
+    errors.push("profile.lutealLengthDays: expected integer 10..17");
+  }
+  if (profile.backupEmailHint !== undefined) {
+    if (typeof profile.backupEmailHint !== "string") {
+      errors.push("profile.backupEmailHint: expected string");
+    } else if (profile.backupEmailHint.length > 254) {
+      errors.push("profile.backupEmailHint: exceeds 254 chars");
+    }
+  }
+  if (profile.theme !== undefined && !THEME_VALUES.includes(profile.theme)) {
+    errors.push(`profile.theme: expected one of ${THEME_VALUES.join(", ")}`);
+  }
+  return errors;
+}
+
+/**
+ * Validate one daily log entry against its storage key (BRIEF §3.1).
+ * Returns string[]; [] means valid. Optional fields may be omitted.
+ */
+function validateDailyLog(key, entry) {
+  const errors = [];
+  if (!isValidIsoDate(key)) {
+    errors.push(`dailyLogs[${String(key)}]: key is not a strict YYYY-MM-DD date`);
+  }
+  if (!isPlainObject(entry)) {
+    errors.push(`dailyLogs[${String(key)}]: entry must be a plain object`);
+    return errors;
+  }
+  if (entry.date !== key || !isValidIsoDate(entry.date)) {
+    errors.push(`dailyLogs[${String(key)}].date: must equal its storage key (strict YYYY-MM-DD)`);
+  }
+  if (entry.flow !== undefined && !FLOW_VALUES.includes(entry.flow)) {
+    errors.push(`dailyLogs[${String(key)}].flow: expected one of ${FLOW_VALUES.join(", ")}`);
+  }
+  for (const field of ["energy", "sleep"]) {
+    if (entry[field] !== undefined && entry[field] !== null) {
+      if (!isIntegerInRange(entry[field], 1, 5)) {
+        errors.push(`dailyLogs[${String(key)}].${field}: expected null or integer 1..5`);
+      }
+    }
+  }
+  for (const field of ["moods", "symptoms"]) {
+    if (entry[field] !== undefined && !isUniqueStringArray(entry[field])) {
+      errors.push(`dailyLogs[${String(key)}].${field}: expected array of unique strings`);
+    }
+  }
+  if (entry.notes !== undefined && typeof entry.notes !== "string") {
+    errors.push(`dailyLogs[${String(key)}].notes: expected string`);
+  }
+  if (!isValidIsoTimestamp(entry.updatedAt)) {
+    errors.push(`dailyLogs[${String(key)}].updatedAt: required ISO-8601 UTC timestamp`);
+  }
+  return errors;
+}
+
+/** Validate a whole state envelope (BRIEF §3.1). Returns string[]; [] means valid. */
+function validateState(state) {
+  const errors = [];
+  if (!isPlainObject(state)) {
+    return ["state: expected a plain object"];
+  }
+  if (state.schemaVersion !== SCHEMA_VERSION) {
+    errors.push(`schemaVersion: expected "${SCHEMA_VERSION}"`);
+  }
+  errors.push(...validateProfile(state.profile));
+  if (!isPlainObject(state.dailyLogs)) {
+    errors.push("dailyLogs: expected a plain object keyed by YYYY-MM-DD");
+    return errors;
+  }
+  for (const [key, entry] of Object.entries(state.dailyLogs)) {
+    errors.push(...validateDailyLog(key, entry));
+  }
+  return errors;
+}
+
+return Object.freeze({ SCHEMA_VERSION, FLOW_VALUES, THEME_VALUES, SYMPTOM_IDS, MOOD_IDS, isValidIsoDate, createDefaultProfile, createDefaultState, validateProfile, validateDailyLog, validateState });
+})();
+
+/* ===== src/core/portability.js ===== */
+__lfMods["src/core/portability.js"] = (() => { "use strict";
+// src/core/portability.js — device-only JSON portability + FNV-1a 32-bit checksum (BRIEF §3.2).
+// Pure functions only: zero dependencies, zero DOM/BOM globals, no network, no
+// persistence side effects. Storage writes, file export and the mail handoff are
+// performed by the UI layer (later chunk) using these pure builders.
+
+const { SCHEMA_VERSION, createDefaultProfile, isValidIsoDate, validateState } = __lfRequire("src/core/schema.js");
+
+const STORAGE_KEY = "lunaflow.v1.state";
+
+/**
+ * Canonical JSON (BRIEF §3.2): recursively sort plain-object keys by UTF-16 code
+ * unit order (`Object.keys().sort()`), preserve array order, compact output.
+ * Mirrors `JSON.stringify` semantics exactly (undefined object props dropped,
+ * undefined array items -> null).
+ */
+function canonicalStringify(value) {
+  return JSON.stringify(canonicalize(value));
+}
+
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value !== null && typeof value === "object") {
+    const out = {};
+    for (const key of Object.keys(value).sort()) {
+      if (value[key] !== undefined) out[key] = canonicalize(value[key]);
+    }
+    return out;
+  }
+  return value; // primitives pass through; JSON.stringify handles them
+}
+
+/** FNV-1a 32-bit over UTF-8 bytes, 8-char lowercase hex (BRIEF §3.2). */
+function computeFnv1aHex(str) {
+  const bytes = new TextEncoder().encode(str);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) {
+    hash ^= bytes[i];
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * Checksum of the hashed payload `{ schemaVersion, profile, dailyLogs }` ONLY —
+ * `exportedAt` and `checksum` are excluded so identical state hashes identically
+ * regardless of export time (BRIEF §3.2).
+ */
+function computeStateChecksum(state) {
+  return computeFnv1aHex(
+    canonicalStringify({
+      schemaVersion: state.schemaVersion,
+      profile: state.profile,
+      dailyLogs: state.dailyLogs,
+    })
+  );
+}
+
+function assertValidState(state, label) {
+  const errors = validateState(state);
+  if (errors.length > 0) {
+    throw new Error(`${label}: ${errors.join("; ")}`);
+  }
+}
+
+/**
+ * Build the export envelope string: `{schemaVersion, exportedAt, checksum,
+ * profile, dailyLogs}`. Throws on invalid state (no silent fallbacks, §6.2).
+ */
+function serializeBackup(state, exportedAt = new Date().toISOString()) {
+  assertValidState(state, "serializeBackup");
+  return JSON.stringify({
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt,
+    checksum: computeStateChecksum(state),
+    profile: state.profile,
+    dailyLogs: state.dailyLogs,
+  });
+}
+
+function normalizeProfile(profile) {
+  const defaults = createDefaultProfile();
+  const out = {};
+  for (const key of Object.keys(defaults)) {
+    out[key] = profile[key] !== undefined ? profile[key] : defaults[key];
+  }
+  return out;
+}
+
+function normalizeDailyEntry(key, entry) {
+  return {
+    date: key,
+    flow: entry.flow !== undefined ? entry.flow : "none",
+    energy: entry.energy !== undefined ? entry.energy : null,
+    sleep: entry.sleep !== undefined ? entry.sleep : null,
+    moods: entry.moods !== undefined ? [...entry.moods] : [],
+    symptoms: entry.symptoms !== undefined ? [...entry.symptoms] : [],
+    notes: entry.notes !== undefined ? entry.notes : "",
+    updatedAt: entry.updatedAt,
+  };
+}
+
+function normalizeState(state) {
+  const dailyLogs = {};
+  for (const [key, entry] of Object.entries(state.dailyLogs)) {
+    dailyLogs[key] = normalizeDailyEntry(key, entry);
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    profile: normalizeProfile(state.profile),
+    dailyLogs,
+  };
+}
+
+/**
+ * Parse a backup envelope and verify integrity BEFORE defaulting anything
+ * (BRIEF §3.1): JSON parse -> schemaVersion -> checksum on the RAW parsed
+ * payload -> structural validation -> normalize omitted optional fields
+ * (e.g. `showHormoneWaves` -> true). Throws Error on any failure.
+ */
+function parseAndVerifyBackup(rawJson) {
+  if (typeof rawJson !== "string" || rawJson.length === 0) {
+    throw new Error("backup payload must be a non-empty JSON string");
+  }
+  let payload;
+  try {
+    payload = JSON.parse(rawJson);
+  } catch (err) {
+    throw new Error(`invalid backup JSON: ${err.message}`);
+  }
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("backup payload must be a JSON object");
+  }
+  if (payload.schemaVersion !== SCHEMA_VERSION) {
+    throw new Error(
+      `unsupported schemaVersion: expected "${SCHEMA_VERSION}", got ${JSON.stringify(payload.schemaVersion)}`
+    );
+  }
+  if (typeof payload.checksum !== "string" || !/^[0-9a-f]{8}$/.test(payload.checksum)) {
+    throw new Error(`checksum field malformed: ${JSON.stringify(payload.checksum)}`);
+  }
+  const computed = computeStateChecksum(payload);
+  if (computed !== payload.checksum) {
+    throw new Error(`checksum mismatch: envelope says ${payload.checksum}, payload hashes to ${computed}`);
+  }
+  assertValidState(payload, "parseAndVerifyBackup");
+  return normalizeState(payload);
+}
+
+/**
+ * Smart Merge: per-date union of `dailyLogs` where the entry with the newer
+ * `updatedAt` wins (ties -> incoming). Profile rule (documented assumption):
+ * incoming profile is adopted only when `incoming.profile.onboardingCompleted
+ * === true`, otherwise the local profile is kept. Both inputs are validated;
+ * throws on invalid input. Returns a NEW state; inputs are not mutated.
+ */
+function mergeStates(localState, incomingState) {
+  assertValidState(localState, "mergeStates(local)");
+  assertValidState(incomingState, "mergeStates(incoming)");
+  const dailyLogs = {};
+  for (const [key, entry] of Object.entries(localState.dailyLogs)) {
+    dailyLogs[key] = entry;
+  }
+  for (const [key, entry] of Object.entries(incomingState.dailyLogs)) {
+    const existing = dailyLogs[key];
+    if (existing === undefined || Date.parse(entry.updatedAt) >= Date.parse(existing.updatedAt)) {
+      dailyLogs[key] = entry;
+    }
+  }
+  const profile =
+    incomingState.profile.onboardingCompleted === true
+      ? normalizeProfile(incomingState.profile)
+      : normalizeProfile(localState.profile);
+  return { schemaVersion: SCHEMA_VERSION, profile, dailyLogs };
+}
+
+/** Replace semantics: validate + normalize the incoming state and return it as
+ *  the new source of truth. Persistence is the caller's job (pure module). */
+function replaceState(incomingState) {
+  assertValidState(incomingState, "replaceState");
+  return normalizeState(incomingState);
+}
+
+/** Deterministic backup filename: `lunaflow-backup-YYYY-MM-DD.json`.
+ *  Accepts `YYYY-MM-DD` or any full ISO-8601 timestamp; throws on invalid date. */
+function buildBackupFilename(dateIso) {
+  const datePart = typeof dateIso === "string" ? dateIso.slice(0, 10) : "";
+  if (!isValidIsoDate(datePart)) {
+    throw new Error(`buildBackupFilename: invalid date "${String(dateIso)}"`);
+  }
+  return `lunaflow-backup-${datePart}.json`;
+}
+
+/** Build a `mailto:` URL for the email-to-another-device flow (BRIEF §2.3).
+ *  Empty `backupEmailHint` yields `mailto:?...` (client opens compose blank). */
+function buildMailtoBackupUrl(profile, filename, summary) {
+  const to =
+    profile !== null && typeof profile === "object" && typeof profile.backupEmailHint === "string"
+      ? profile.backupEmailHint.trim()
+      : "";
+  const subject = `LunaFlow backup - ${typeof filename === "string" ? filename : ""}`;
+  const body = typeof summary === "string" ? summary : "";
+  const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${encodeURIComponent(to)}?${query}`;
+}
+
+return Object.freeze({ STORAGE_KEY, canonicalStringify, computeFnv1aHex, computeStateChecksum, serializeBackup, parseAndVerifyBackup, mergeStates, replaceState, buildBackupFilename, buildMailtoBackupUrl });
+})();
+
+/* ===== src/core/cycleEngine.js ===== */
+__lfMods["src/core/cycleEngine.js"] = (() => { "use strict";
+// src/core/cycleEngine.js — LunaFlow cycle engine (BRIEF §4.1, §4.2).
+// Pure Vanilla ESM: zero dependencies, zero DOM/BOM globals. Safe to import in Node.
+
+const { isValidIsoDate } = __lfRequire("src/core/schema.js");
+
+
+const MS_PER_DAY = 86400000;
+
+/**
+ * Parse a strict YYYY-MM-DD string into UTC milliseconds. Throws if invalid.
+ */
+function parseISOToUTC(iso) {
+  if (!isValidIsoDate(iso)) throw new Error(`Invalid ISO date: ${iso}`);
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+/**
+ * Days between two ISO dates (BRIEF §4.1). Returns integer.
+ */
+function daysBetween(a, b) {
+  const msA = parseISOToUTC(a);
+  const msB = parseISOToUTC(b);
+  return Math.round((msB - msA) / MS_PER_DAY);
+}
+
+/**
+ * Add delta days to an ISO date (BRIEF §4.1). Returns strict YYYY-MM-DD string.
+ */
+function addDays(iso, delta) {
+  const ms = parseISOToUTC(iso);
+  return new Date(ms + delta * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Extract period episodes from daily logs (BRIEF §4.2).
+ * Returns array of { start: "YYYY-MM-DD", days: ["YYYY-MM-DD", ...] }.
+ */
+function extractPeriodEpisodes(dailyLogs) {
+  const qualifying = [];
+  for (const [date, entry] of Object.entries(dailyLogs)) {
+    if (!isValidIsoDate(date)) continue;
+    if (!entry || typeof entry !== "object") continue;
+    if (["light", "medium", "heavy"].includes(entry.flow)) {
+      qualifying.push(date);
+    }
+  }
+  if (qualifying.length === 0) return [];
+
+  qualifying.sort();
+
+  const episodes = [];
+  let currentEpisode = [qualifying[0]];
+
+  for (let i = 1; i < qualifying.length; i++) {
+    const prevDate = currentEpisode[currentEpisode.length - 1];
+    const currDate = qualifying[i];
+    const gap = daysBetween(prevDate, currDate);
+
+    if (gap <= 2) {
+      currentEpisode.push(currDate);
+    } else {
+      episodes.push(currentEpisode);
+      currentEpisode = [currDate];
+    }
+  }
+  episodes.push(currentEpisode);
+
+  return episodes.map((episode) => ({
+    start: episode[0],
+    days: [...episode],
+  }));
+}
+
+/**
+ * Classify cycle phase for a given day (BRIEF §4.2, rule 11).
+ */
+function classifyCyclePhase(cycleDay, cycleLength, periodDuration, ovulationDay) {
+  if (cycleDay < 1 || cycleDay > cycleLength) {
+    return { phase: "unknown", subPhase: null };
+  }
+
+  if (cycleDay <= periodDuration) {
+    return { phase: "menstrual", subPhase: null };
+  }
+
+  if (cycleDay >= ovulationDay - 2 && cycleDay <= ovulationDay + 1) {
+    return { phase: "ovulatory", subPhase: null };
+  }
+
+  if (cycleDay < ovulationDay - 2) {
+    return { phase: "follicular", subPhase: null };
+  }
+
+  // Luteal phase
+  if (cycleDay > cycleLength - 4) {
+    return { phase: "luteal", subPhase: "late_luteal" };
+  }
+  return { phase: "luteal", subPhase: "mid_luteal" };
+}
+
+/**
+ * Analyze cycles from state (BRIEF §4.2).
+ * Returns object with cycleStartDates, validCycleLengths, predictedCycleLengthDays, etc.
+ */
+function analyzeCycles(state, referenceDate = null) {
+  const profile = state.profile || {};
+  const dailyLogs = state.dailyLogs || {};
+
+  const episodes = extractPeriodEpisodes(dailyLogs);
+  const cycleStartDates = [];
+  const acceptedEpisodes = []; // episodes that started an accepted cycle (BRIEF §4.2 rule 7)
+  let lastCycleStart = null;
+
+  for (const episode of episodes) {
+    const episodeStart = episode.start;
+
+    if (lastCycleStart === null) {
+      // First episode always starts Cycle 1
+      cycleStartDates.push(episodeStart);
+      acceptedEpisodes.push(episode);
+      lastCycleStart = episodeStart;
+    } else {
+      const gap = daysBetween(lastCycleStart, episodeStart);
+      if (gap >= 14) {
+        cycleStartDates.push(episodeStart);
+        acceptedEpisodes.push(episode);
+        lastCycleStart = episodeStart;
+      }
+      // Episodes < 14 days after lastCycleStart are ignored (breakthrough bleeding)
+    }
+  }
+
+  // Calculate raw and valid cycle lengths
+  const rawCycleLengths = [];
+  const validCycleLengths = [];
+
+  for (let i = 0; i < cycleStartDates.length - 1; i++) {
+    const length = daysBetween(cycleStartDates[i], cycleStartDates[i + 1]);
+    rawCycleLengths.push(length);
+    if (length >= 18 && length <= 60) {
+      validCycleLengths.push(length);
+    }
+  }
+
+  // Recency-weighted rolling forecast (BRIEF §4.2, rule 6)
+  const recentValid = validCycleLengths.slice(-6);
+  let predictedCycleLengthFloat;
+  if (recentValid.length === 0) {
+    predictedCycleLengthFloat = profile.defaultCycleLengthDays || 28;
+  } else {
+    let weightedSum = 0;
+    let weightTotal = 0;
+    for (let k = 0; k < recentValid.length; k++) {
+      const weight = k + 1;
+      weightedSum += weight * recentValid[k];
+      weightTotal += weight;
+    }
+    predictedCycleLengthFloat = weightedSum / weightTotal;
+  }
+
+  const predictedCycleLengthDays = Math.round(predictedCycleLengthFloat);
+
+  // Predicted period duration (BRIEF §4.2, rule 7): mean of durations of up to
+  // the 6 most recent ACCEPTED cycle-starting episodes, rounded, clamped [1, 10].
+  const recentAccepted = acceptedEpisodes.slice(-6);
+  let predictedPeriodDurationDays;
+  if (recentAccepted.length === 0) {
+    predictedPeriodDurationDays = profile.defaultPeriodDurationDays || 5;
+  } else {
+    const durations = recentAccepted.map((ep) => {
+      if (ep.days.length === 0) return 1;
+      const firstDay = ep.days[0];
+      const lastDay = ep.days[ep.days.length - 1];
+      const span = daysBetween(firstDay, lastDay) + 1;
+      return Math.max(1, Math.min(10, span));
+    });
+    const meanDuration = durations.reduce((sum, d) => sum + d, 0) / durations.length;
+    predictedPeriodDurationDays = Math.max(1, Math.min(10, Math.round(meanDuration)));
+  }
+
+  // Variability (BRIEF §4.2, rule 8)
+  let variabilityDays;
+  if (recentValid.length < 2) {
+    variabilityDays = 2.0;
+  } else {
+    const mean = recentValid.reduce((sum, l) => sum + l, 0) / recentValid.length;
+    const variance = recentValid.reduce((sum, l) => sum + (l - mean) ** 2, 0) / recentValid.length;
+    variabilityDays = Math.sqrt(variance);
+  }
+
+  const uncertaintyBandDays = Math.max(1, Math.round(variabilityDays));
+
+  // Anchor date (BRIEF §4.2, rule 9)
+  let anchorDate = null;
+  if (cycleStartDates.length > 0) {
+    anchorDate = cycleStartDates[cycleStartDates.length - 1];
+  } else if (profile.lastPeriodStartDate && isValidIsoDate(profile.lastPeriodStartDate)) {
+    anchorDate = profile.lastPeriodStartDate;
+  }
+
+  // Ovulation & fertile window (BRIEF §4.2, rule 10)
+  const ovulationDay = Math.max(8, predictedCycleLengthDays - (profile.lutealLengthDays || 14));
+  const fertileWindowDays = [ovulationDay - 5, ovulationDay + 1];
+
+  // Next predicted period start
+  let nextPredictedPeriodStart = null;
+  if (anchorDate) {
+    nextPredictedPeriodStart = addDays(anchorDate, predictedCycleLengthDays);
+  }
+
+  return {
+    cycleStartDates,
+    rawCycleLengths,
+    validCycleLengths,
+    predictedCycleLengthFloat,
+    predictedCycleLengthDays,
+    variabilityDays,
+    uncertaintyBandDays,
+    predictedPeriodDurationDays,
+    ovulationDay,
+    fertileWindowDays,
+    anchorDate,
+    nextPredictedPeriodStart,
+  };
+}
+
+/**
+ * Project future cycles (BRIEF §4.2, rule 12).
+ * Returns array of cycle projections starting from anchorDate.
+ */
+function projectFutureCycles(analysis, count = 6) {
+  const { anchorDate, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+
+  if (!anchorDate) return [];
+
+  const projections = [];
+  for (let m = 1; m <= count; m++) {
+    const cycleStartDate = addDays(anchorDate, m * predictedCycleLengthDays);
+    const cycleEndDate = addDays(cycleStartDate, predictedPeriodDurationDays - 1);
+    const ovulationDate = addDays(cycleStartDate, ovulationDay - 1);
+    const fertileWindowStart = addDays(cycleStartDate, ovulationDay - 6);
+    const fertileWindowEnd = addDays(cycleStartDate, ovulationDay);
+
+    projections.push({
+      cycleNumber: m,
+      startDate: cycleStartDate,
+      endDate: cycleEndDate,
+      ovulationDate,
+      fertileWindowStart,
+      fertileWindowEnd,
+    });
+  }
+
+  return projections;
+}
+
+/**
+ * Resolve a date to its cycle position (BRIEF §5 export contract).
+ * Returns { cycleIndex, cycleDay, phase, subPhase, daysUntilNextPeriod }.
+ */
+function resolveDateCyclePosition(dateIso, analysis) {
+  const { cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+
+  if (!isValidIsoDate(dateIso)) {
+    return null;
+  }
+
+  // Find which cycle this date belongs to
+  let cycleIndex = -1;
+  for (let i = 0; i < cycleStartDates.length; i++) {
+    const cycleStart = cycleStartDates[i];
+    const nextCycleStart = cycleStartDates[i + 1] || null;
+
+    if (nextCycleStart) {
+      if (dateIso >= cycleStart && dateIso < nextCycleStart) {
+        cycleIndex = i;
+        break;
+      }
+    } else {
+      // Last known cycle: assume it extends indefinitely into the future
+      if (dateIso >= cycleStart) {
+        cycleIndex = i;
+        break;
+      }
+    }
+  }
+
+  if (cycleIndex === -1) {
+    return null;
+  }
+
+  const cycleStart = cycleStartDates[cycleIndex];
+  const nextCycleStart = cycleStartDates[cycleIndex + 1] || null;
+
+  // Cycle day is 1-indexed
+  const cycleDay = daysBetween(cycleStart, dateIso) + 1;
+
+  // Phase classification
+  const { phase, subPhase } = classifyCyclePhase(
+    cycleDay,
+    predictedCycleLengthDays,
+    predictedPeriodDurationDays,
+    ovulationDay
+  );
+
+  // Days until next period
+  let daysUntilNextPeriod = null;
+  if (nextCycleStart) {
+    daysUntilNextPeriod = daysBetween(dateIso, nextCycleStart);
+  } else {
+    // For the last cycle, predict based on cycle length
+    const predictedNextStart = addDays(cycleStart, predictedCycleLengthDays);
+    daysUntilNextPeriod = daysBetween(dateIso, predictedNextStart);
+  }
+
+  return {
+    cycleIndex,
+    cycleDay,
+    phase,
+    subPhase,
+    daysUntilNextPeriod,
+  };
+}
+return Object.freeze({ isValidIsoDate, daysBetween, addDays, extractPeriodEpisodes, classifyCyclePhase, analyzeCycles, projectFutureCycles, resolveDateCyclePosition });
+})();
+
+/* ===== src/ui/onboarding.js ===== */
+__lfMods["src/ui/onboarding.js"] = (() => { "use strict";
+// src/ui/onboarding.js — LunaFlow Gentle Onboarding Wizard (BRIEF §2.2).
+// Pure ES module: zero dependencies beyond the frozen core contract, zero
+// localStorage writes, zero network. All persistence is delegated to handlers
+// supplied by the app shell (Chunk 2B+): onComplete / onSkip /
+// onImportRequest / onThemePreview.
+
+const { THEME_VALUES } = __lfRequire("src/core/schema.js");
+
+/**
+ * Frozen step metadata for the 3-step first-run wizard (BRIEF §2.2).
+ * Order is canonical: privacy -> baseline -> personalize.
+ */
+const ONBOARDING_STEPS = Object.freeze([
+  Object.freeze({
+    id: "privacy-first",
+    index: 0,
+    title: "Your data never leaves this device",
+    description:
+      "No accounts, no cloud servers, no tracking. Moving to a new phone, tablet or " +
+      "computer is as simple as exporting your personal .json backup, emailing it to " +
+      "yourself (or AirDrop / local file transfer), and importing it there.",
+  }),
+  Object.freeze({
+    id: "cycle-baseline",
+    index: 1,
+    title: "Gentle cycle baseline",
+    description:
+      "Tell us your last period start date and typical rhythm. Everything stays editable " +
+      "anytime in Settings — nothing is locked in.",
+  }),
+  Object.freeze({
+    id: "personalize",
+    index: 2,
+    title: "Personalize your view",
+    description:
+      "Choose a theme and decide which overlays (fertile window, LH curve, hormone waves) " +
+      "appear on your charts.",
+  }),
+]);
+
+/** Themes offered in Step 3 (BRIEF §2.5 v1.0 active set). */
+const ONBOARDING_THEMES = Object.freeze(["soft-light", "hormona", "shark-week"]);
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child === null || child === undefined) continue; // tolerate optional children
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function clampInt(value, lo, hi, fallback) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(hi, Math.max(lo, n));
+}
+
+/**
+ * Render the 3-step onboarding wizard into `container`.
+ *
+ * @param {Element} container  Host element (replaced content).
+ * @param {object} state       App state envelope; `state.profile` seeds the draft.
+ * @param {object} handlers    Callbacks: onComplete(profilePatch), onSkip(),
+ *                             onImportRequest(), onThemePreview(themeId).
+ * @returns {{ destroy(): void, getDraft(): object }} controller for the shell.
+ */
+function renderOnboardingWizard(container, state, handlers = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("renderOnboardingWizard: container must be a DOM element");
+  }
+  const seed = state && state.profile ? state.profile : {};
+  // Local draft only — never persisted here; the shell persists via onComplete.
+  const draft = {
+    lastPeriodStartDate: seed.lastPeriodStartDate ?? null,
+    defaultCycleLengthDays: seed.defaultCycleLengthDays ?? 28,
+    defaultPeriodDurationDays: seed.defaultPeriodDurationDays ?? 5,
+    irregularCycles: seed.irregularCycles ?? false,
+    showFertileWindow: seed.showFertileWindow ?? true,
+    showLhCurve: seed.showLhCurve ?? false,
+    showHormoneWaves: seed.showHormoneWaves ?? true,
+    backupEmailHint: seed.backupEmailHint ?? "",
+    theme: ONBOARDING_THEMES.includes(seed.theme) ? seed.theme : "soft-light",
+  };
+
+  let stepIndex = 0;
+  const listeners = [];
+  function listen(node, type, fn) {
+    node.addEventListener(type, fn);
+    listeners.push([node, type, fn]);
+  }
+
+  const root = el("div", { class: "lf-onboarding" });
+  const dots = el("div", { class: "lf-onboarding-dots", role: "presentation" });
+  const stepHost = el("div", { class: "lf-onboarding-step-host" });
+  root.appendChild(dots);
+  root.appendChild(stepHost);
+
+  function renderDots() {
+    dots.textContent = "";
+    ONBOARDING_STEPS.forEach((step, i) => {
+      dots.appendChild(
+        el("span", {
+          class: `lf-onboarding-dot${i === stepIndex ? " lf-onboarding-dot--active" : ""}`,
+          "aria-label": `Step ${i + 1} of ${ONBOARDING_STEPS.length}: ${step.title}`,
+        })
+      );
+    });
+  }
+
+  function navRow(children) {
+    const row = el("div", { class: "lf-onboarding-nav" });
+    for (const child of children) {
+      if (child === null || child === undefined) continue; // tolerate optional children
+      row.appendChild(child);
+    }
+    return row;
+  }
+
+  // --- Step 1: Privacy First (BRIEF §2.2 step 1) -------------------------
+  function buildPrivacyStep() {
+    const meta = ONBOARDING_STEPS[0];
+    const skip = el("button", { type: "button", class: "lf-btn lf-btn--ghost", text: "Skip for now" });
+    listen(skip, "click", () => {
+      if (typeof handlers.onSkip === "function") handlers.onSkip();
+    });
+    const next = el("button", { type: "button", class: "lf-btn", text: "Continue" });
+    listen(next, "click", () => goTo(1));
+    return el("section", { "data-step": meta.id, "aria-labelledby": "lf-ob-privacy-title" }, [
+      el("h2", { id: "lf-ob-privacy-title", text: meta.title }),
+      el("p", { class: "lf-privacy-badge", text: "🔒 Device-only — no accounts, no cloud, no tracking" }),
+      el("p", { text: meta.description }),
+      navRow([skip, next]),
+    ]);
+  }
+
+  // --- Step 2: Cycle baseline + import shortcut (BRIEF §2.2 step 2) -------
+  function buildBaselineStep() {
+    const meta = ONBOARDING_STEPS[1];
+    const dateInput = el("input", {
+      class: "lf-input",
+      type: "date",
+      id: "lf-ob-last-period",
+      value: draft.lastPeriodStartDate ?? "",
+    });
+    listen(dateInput, "change", () => {
+      draft.lastPeriodStartDate = dateInput.value || null;
+    });
+
+    const cycleInput = el("input", {
+      class: "lf-input",
+      type: "number",
+      id: "lf-ob-cycle-length",
+      min: "18",
+      max: "60",
+      step: "1",
+      value: String(draft.defaultCycleLengthDays),
+    });
+    listen(cycleInput, "change", () => {
+      draft.defaultCycleLengthDays = clampInt(cycleInput.value, 18, 60, 28);
+      cycleInput.value = String(draft.defaultCycleLengthDays);
+    });
+
+    const periodInput = el("input", {
+      class: "lf-input",
+      type: "number",
+      id: "lf-ob-period-duration",
+      min: "1",
+      max: "10",
+      step: "1",
+      value: String(draft.defaultPeriodDurationDays),
+    });
+    listen(periodInput, "change", () => {
+      draft.defaultPeriodDurationDays = clampInt(periodInput.value, 1, 10, 5);
+      periodInput.value = String(draft.defaultPeriodDurationDays);
+    });
+
+    const irregularToggle = el("label", { class: "lf-toggle" }, [
+      el("input", { type: "checkbox", id: "lf-ob-irregular" }),
+      el("span", { text: "My cycles are irregular / not sure yet" }),
+    ]);
+    irregularToggle.querySelector("input").checked = draft.irregularCycles;
+    listen(irregularToggle.querySelector("input"), "change", (ev) => {
+      draft.irregularCycles = ev.target.checked;
+    });
+
+    const importBtn = el("button", {
+      type: "button",
+      class: "lf-btn lf-btn--ghost",
+      text: "Import existing JSON backup",
+    });
+    listen(importBtn, "click", () => {
+      if (typeof handlers.onImportRequest === "function") handlers.onImportRequest();
+    });
+
+    const back = el("button", { type: "button", class: "lf-btn lf-btn--ghost", text: "Back" });
+    listen(back, "click", () => goTo(0));
+    const next = el("button", { type: "button", class: "lf-btn", text: "Continue" });
+    listen(next, "click", () => goTo(2));
+
+    return el("section", { "data-step": meta.id, "aria-labelledby": "lf-ob-baseline-title" }, [
+      el("h2", { id: "lf-ob-baseline-title", text: meta.title }),
+      el("p", { text: meta.description }),
+      el("label", { for: "lf-ob-last-period", text: "Last period start date" }),
+      dateInput,
+      el("label", { for: "lf-ob-cycle-length", text: "Typical cycle length (18–60 days)" }),
+      cycleInput,
+      el("label", { for: "lf-ob-period-duration", text: "Typical period duration (1–10 days)" }),
+      periodInput,
+      irregularToggle,
+      importBtn,
+      navRow([back, next]),
+    ]);
+  }
+
+  // --- Step 3: Personalize (BRIEF §2.2 step 3, §2.5 themes) --------------
+  function buildPersonalizeStep() {
+    const meta = ONBOARDING_STEPS[2];
+
+    const themeGroup = el("div", { class: "lf-theme-picker", role: "radiogroup", "aria-label": "Theme" });
+    for (const themeId of ONBOARDING_THEMES) {
+      const btn = el("button", {
+        type: "button",
+        class: `lf-btn lf-btn--ghost lf-theme-option${themeId === draft.theme ? " lf-theme-option--active" : ""}`,
+        "data-theme-id": themeId,
+        role: "radio",
+        "aria-checked": String(themeId === draft.theme),
+        text: themeId,
+      });
+      listen(btn, "click", () => {
+        draft.theme = themeId;
+        for (const other of themeGroup.querySelectorAll(".lf-theme-option")) {
+          const active = other.getAttribute("data-theme-id") === themeId;
+          other.setAttribute("aria-checked", String(active));
+          other.className = `lf-btn lf-btn--ghost lf-theme-option${active ? " lf-theme-option--active" : ""}`;
+        }
+        if (typeof handlers.onThemePreview === "function") handlers.onThemePreview(themeId);
+      });
+      themeGroup.appendChild(btn);
+    }
+
+    function makeToggle(labelText, key) {
+      const input = el("input", { type: "checkbox", id: `lf-ob-${key}` });
+      input.checked = draft[key];
+      listen(input, "change", (ev) => {
+        draft[key] = ev.target.checked;
+      });
+      return el("label", { class: "lf-toggle", for: `lf-ob-${key}` }, [input, el("span", { text: labelText })]);
+    }
+
+    const emailInput = el("input", {
+      class: "lf-input",
+      type: "email",
+      id: "lf-ob-backup-email",
+      value: draft.backupEmailHint,
+      placeholder: "you@example.com (optional)",
+    });
+    listen(emailInput, "change", () => {
+      draft.backupEmailHint = emailInput.value.trim().slice(0, 254);
+    });
+
+    const back = el("button", { type: "button", class: "lf-btn lf-btn--ghost", text: "Back" });
+    listen(back, "click", () => goTo(1));
+    const finish = el("button", { type: "button", class: "lf-btn", text: "Start tracking" });
+    listen(finish, "click", () => {
+      if (typeof handlers.onComplete === "function") {
+        handlers.onComplete({ ...draft, onboardingCompleted: true });
+      }
+    });
+
+    return el("section", { "data-step": meta.id, "aria-labelledby": "lf-ob-personalize-title" }, [
+      el("h2", { id: "lf-ob-personalize-title", text: meta.title }),
+      el("p", { text: meta.description }),
+      themeGroup,
+      makeToggle("Show hormone wave curves", "showHormoneWaves"),
+      makeToggle("Show fertile window & ovulation", "showFertileWindow"),
+      makeToggle("Show LH curve overlay", "showLhCurve"),
+      el("label", { for: "lf-ob-backup-email", text: "Backup email hint (stored locally only, to pre-fill your email app)" }),
+      emailInput,
+      navRow([back, finish]),
+    ]);
+  }
+
+  const builders = [buildPrivacyStep, buildBaselineStep, buildPersonalizeStep];
+
+  function goTo(index) {
+    stepIndex = Math.min(builders.length - 1, Math.max(0, index));
+    stepHost.textContent = "";
+    renderDots();
+    const stepNode = builders[stepIndex]();
+    stepNode.classList.add("lf-onboarding-step");
+    stepHost.appendChild(stepNode);
+  }
+
+  goTo(0);
+  container.textContent = "";
+  container.appendChild(root);
+
+  return {
+    destroy() {
+      for (const [node, type, fn] of listeners) node.removeEventListener(type, fn);
+      listeners.length = 0;
+      root.remove();
+    },
+    getDraft() {
+      return { ...draft };
+    },
+  };
+}
+
+return Object.freeze({ ONBOARDING_STEPS, ONBOARDING_THEMES, renderOnboardingWizard, default: renderOnboardingWizard });
+})();
+
+/* ===== src/core/hormoneModel.js ===== */
+__lfMods["src/core/hormoneModel.js"] = (() => { "use strict";
+// src/core/hormoneModel.js — LunaFlow hormone & energy curves (BRIEF §4.3).
+// Pure Vanilla ESM: zero dependencies, zero DOM/BOM globals. Safe to import in Node.
+
+/**
+ * Evaluate all hormone/energy values at a specific cycle day (BRIEF §4.3).
+ * Returns { estrogen, progesterone, lh, energyBase } clamped to safe ranges.
+ */
+function evaluateHormonesAtDay(cycleDay, cycleLength, periodDuration, ovulationDay) {
+  if (cycleDay < 1 || cycleDay > cycleLength) {
+    return { estrogen: 0, progesterone: 0, lh: 0, energyBase: 0 };
+  }
+
+  const L = cycleLength;
+  const t = (cycleDay - 1) / L;
+  const t_ov = (ovulationDay - 1) / L;
+
+  // Gaussian helper: G(t, mu, sigma) = exp(-((t - mu)^2) / (2 * sigma^2))
+  const G = (t, mu, sigma) => Math.exp(-((t - mu) ** 2) / (2 * sigma * sigma));
+
+  // Estrogen: dual-peak curve (follicular rise + ovulatory surge)
+  const estrogen = clamp(0, 1, 0.12 + 0.82 * G(t, t_ov - 0.04, 0.095) + 0.42 * G(t, t_ov + 0.5 * (1 - t_ov), 0.13));
+
+  // Progesterone: sigmoid rise post-ovulation × Gaussian envelope
+  const S = (t) => 1 / (1 + Math.exp(-25 * (t - (t_ov + 0.03))));
+  const progesterone = clamp(0, 1, 0.06 + 0.88 * S(t) * G(t, t_ov + 0.48 * (1 - t_ov), 0.14));
+
+  // LH: sharp ovulatory peak
+  const lh = clamp(0, 1, 0.08 + 0.90 * G(t, t_ov - 0.015, 0.035));
+
+  // Energy base: composite of estrogen, progesterone, and circadian sine
+  const energyBase = clamp(1.0, 5.0, 2.2 + 2.3 * estrogen - 0.9 * progesterone + 0.35 * Math.sin(2 * Math.PI * t - 0.5 * Math.PI));
+
+  return { estrogen, progesterone, lh, energyBase };
+}
+
+/**
+ * Compute personal energy calibration from daily logs (BRIEF §4.3).
+ * Groups residuals by phase, applies weight-based blending for phases with count >= 3.
+ * Returns a map of phase -> { meanResidual, weight } or null if insufficient data.
+ */
+function computePersonalEnergyCalibration(dailyLogs, analysis) {
+  const { cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+
+  // Phase residual accumulators
+  const phaseResiduals = {
+    menstrual: [],
+    follicular: [],
+    ovulatory: [],
+    luteal: [],
+  };
+
+  // Map each logged day to its cycle position (if resolvable)
+  for (const [dateIso, entry] of Object.entries(dailyLogs)) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.energy === null || entry.energy === undefined) continue;
+
+    // Resolve cycle position (assume analysis has cycleStartDates or we use anchor)
+    let cycleDay = null;
+    if (cycleStartDates && cycleStartDates.length > 0) {
+      // Find which cycle this date belongs to
+      for (let i = 0; i < cycleStartDates.length; i++) {
+        const cycleStart = cycleStartDates[i];
+        const nextCycleStart = cycleStartDates[i + 1] || null;
+
+        if (nextCycleStart) {
+          if (dateIso >= cycleStart && dateIso < nextCycleStart) {
+            cycleDay = daysBetween(cycleStart, dateIso) + 1;
+            break;
+          }
+        } else {
+          // Last cycle: extends indefinitely
+          if (dateIso >= cycleStart) {
+            cycleDay = daysBetween(cycleStart, dateIso) + 1;
+            break;
+          }
+        }
+      }
+    }
+
+    if (cycleDay === null || cycleDay < 1 || cycleDay > predictedCycleLengthDays) continue;
+
+    // Classify phase
+    const { phase } = classifyCyclePhase(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+    if (!phase || phase === "unknown") continue;
+
+    // Compute hormone values and energy base for this day
+    const hormones = evaluateHormonesAtDay(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+    const residual = entry.energy - hormones.energyBase;
+
+    if (phaseResiduals[phase]) {
+      phaseResiduals[phase].push(residual);
+    }
+  }
+
+  // Compute calibration for each phase with count >= 3
+  const calibration = {};
+  for (const [phase, residuals] of Object.entries(phaseResiduals)) {
+    if (residuals.length >= 3) {
+      const meanResidual = residuals.reduce((sum, r) => sum + r, 0) / residuals.length;
+      const weight = Math.min(0.6, residuals.length / 10);
+      calibration[phase] = { meanResidual, weight };
+    } else {
+      calibration[phase] = null; // insufficient data
+    }
+  }
+
+  return calibration;
+}
+
+/**
+ * Generate a full cycle curve (hormone values for each day 1..L).
+ * Returns array of { cycleDay, t, phase, subPhase, estrogen, progesterone, lh, energyBase, calibratedEnergy? }.
+ */
+function generateCycleCurve(analysis, dailyLogs = {}) {
+  const { predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+  const L = predictedCycleLengthDays;
+
+  // Compute personal calibration if we have enough data
+  const calibration = computePersonalEnergyCalibration(dailyLogs, analysis);
+
+  const curve = [];
+  for (let d = 1; d <= L; d++) {
+    const t = (d - 1) / L;
+    const hormones = evaluateHormonesAtDay(d, L, predictedPeriodDurationDays, ovulationDay);
+    const { phase, subPhase } = classifyCyclePhase(d, L, predictedPeriodDurationDays, ovulationDay);
+
+    // Apply personal calibration to energy if available
+    let calibratedEnergy = hormones.energyBase;
+    if (calibration[phase] && calibration[phase] !== null) {
+      const { meanResidual, weight } = calibration[phase];
+      calibratedEnergy = clamp(1.0, 5.0, hormones.energyBase + weight * meanResidual);
+    }
+
+    curve.push({
+      cycleDay: d,
+      t,
+      phase,
+      subPhase,
+      estrogen: hormones.estrogen,
+      progesterone: hormones.progesterone,
+      lh: hormones.lh,
+      energyBase: hormones.energyBase,
+      calibratedEnergy,
+    });
+  }
+
+  return curve;
+}
+
+// --- Internal helpers (not exported) ---
+
+function clamp(min, max, value) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function daysBetween(a, b) {
+  const msA = parseISOToUTC(a);
+  const msB = parseISOToUTC(b);
+  return Math.round((msB - msA) / 86400000);
+}
+
+function parseISOToUTC(iso) {
+  if (!isValidIsoDate(iso)) throw new Error(`Invalid ISO date: ${iso}`);
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+function isValidIsoDate(str) {
+  if (typeof str !== "string") return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12) return false;
+  const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  return day >= 1 && day <= daysInMonth;
+}
+
+function classifyCyclePhase(cycleDay, cycleLength, periodDuration, ovulationDay) {
+  if (cycleDay < 1 || cycleDay > cycleLength) {
+    return { phase: "unknown", subPhase: null };
+  }
+  if (cycleDay <= periodDuration) {
+    return { phase: "menstrual", subPhase: null };
+  }
+  if (cycleDay >= ovulationDay - 2 && cycleDay <= ovulationDay + 1) {
+    return { phase: "ovulatory", subPhase: null };
+  }
+  if (cycleDay < ovulationDay - 2) {
+    return { phase: "follicular", subPhase: null };
+  }
+  // Luteal
+  if (cycleDay > cycleLength - 4) {
+    return { phase: "luteal", subPhase: "late_luteal" };
+  }
+  return { phase: "luteal", subPhase: "mid_luteal" };
+}
+return Object.freeze({ evaluateHormonesAtDay, computePersonalEnergyCalibration, generateCycleCurve });
+})();
+
+/* ===== src/core/symptomKnowledge.js ===== */
+__lfMods["src/core/symptomKnowledge.js"] = (() => { "use strict";
+// src/core/symptomKnowledge.js — LunaFlow symptom/mood catalogs & phase guides (BRIEF §4.4).
+// Pure Vanilla ESM: zero dependencies, zero DOM/BOM globals. Safe to import in Node.
+
+/**
+ * Canonical physical symptom catalog (minimum 10 symptoms per BRIEF §4.4).
+ * Each entry: { id, label, description, hormoneContext }
+ */
+const SYMPTOM_CATALOG = Object.freeze([
+  {
+    id: "lower_back_pain",
+    label: "Lower back pain",
+    description: "Dull or aching discomfort in the lumbar region.",
+    hormoneContext: "Prostaglandin rise during menstrual phase can cause referred pain to the lower back.",
+  },
+  {
+    id: "cramps",
+    label: "Cramps",
+    description: "Uterine contractions, usually felt in the lower abdomen.",
+    hormoneContext: "Prostaglandin-driven uterine contractions during menstrual phase.",
+  },
+  {
+    id: "fatigue",
+    label: "Fatigue",
+    description: "Low energy, tiredness, or difficulty staying alert.",
+    hormoneContext: "Rising progesterone in the luteal phase has a sedating effect; estrogen drop during menstrual phase also contributes.",
+  },
+  {
+    id: "bloating",
+    label: "Bloating",
+    description: "Feeling of fullness or swelling in the abdomen.",
+    hormoneContext: "Progesterone relaxes smooth muscle including the gut, slowing digestion and causing water retention in the luteal phase.",
+  },
+  {
+    id: "headache",
+    label: "Headache",
+    description: "Pain or pressure in the head, often tension-type or migraine.",
+    hormoneContext: "Estrogen withdrawal around menstruation is a common trigger for migraines and tension headaches.",
+  },
+  {
+    id: "breast_tenderness",
+    label: "Breast tenderness",
+    description: "Soreness, swelling, or sensitivity in the breasts.",
+    hormoneContext: "Estrogen and progesterone fluctuations during the luteal phase stimulate mammary tissue.",
+  },
+  {
+    id: "insomnia",
+    label: "Insomnia",
+    description: "Difficulty falling or staying asleep.",
+    hormoneContext: "Progesterone's sedating effect can disrupt sleep architecture; body temperature rise in the luteal phase may interfere with sleep onset.",
+  },
+  {
+    id: "brain_fog",
+    label: "Brain fog",
+    description: "Difficulty concentrating, memory lapses, or mental cloudiness.",
+    hormoneContext: "Estrogen influences neurotransmitter systems; the drop during menstrual and early follicular phases can affect cognitive clarity.",
+  },
+  {
+    id: "cravings",
+    label: "Cravings",
+    description: "Strong desire for specific foods, often sugary or high-carb.",
+    hormoneContext: "Serotonin fluctuations driven by estrogen/progesterone shifts in the luteal phase can trigger food cravings.",
+  },
+  {
+    id: "nausea",
+    label: "Nausea",
+    description: "Feelings of sickness or urge to vomit.",
+    hormoneContext: "Prostaglandins during menstruation can affect the GI tract; ovulatory estrogen surge may cause nausea in some cycles.",
+  },
+]);
+
+/**
+ * Canonical mood catalog (minimum 8 moods per BRIEF §4.4).
+ * Each entry: { id, label }
+ */
+const MOOD_CATALOG = Object.freeze([
+  { id: "calm", label: "Calm" },
+  { id: "energized", label: "Energized" },
+  { id: "irritable", label: "Irritable" },
+  { id: "anxious", label: "Anxious" },
+  { id: "low_motivation", label: "Low motivation" },
+  { id: "sensitive", label: "Sensitive" },
+  { id: "focused", label: "Focused" },
+  { id: "reflective", label: "Reflective" },
+]);
+
+/**
+ * Phase guide content for wellness insights (BRIEF §4.4).
+ * Keys are phase names; values contain empathetic, non-diagnostic context.
+ */
+const PHASE_GUIDES = Object.freeze({
+  menstrual: {
+    label: "Menstrual phase",
+    context: "Your body is shedding the uterine lining. Prostaglandins may cause cramps and fatigue. Be gentle with yourself — rest is productive.",
+    tone: "supportive",
+  },
+  follicular: {
+    label: "Follicular phase",
+    context: "Estrogen is rising, often bringing renewed energy and focus. This is a good time for creative work and new projects.",
+    tone: "encouraging",
+  },
+  ovulatory: {
+    label: "Ovulatory phase",
+    context: "Estrogen peaks around ovulation. You may feel most energized, communicative, and confident during this window.",
+    tone: "uplifting",
+  },
+  luteal: {
+    label: "Luteal phase",
+    context: "Progesterone rises after ovulation, which can bring calm focus or fatigue depending on your body. Late luteal symptoms (PMS) are common as hormones drop before menstruation.",
+    tone: "grounding",
+  },
+});
+
+/**
+ * Standard wellness disclaimer (BRIEF §4.4: non-diagnostic).
+ */
+const WELLNESS_DISCLAIMER = "This app provides general wellness insights based on your logged data. It is not a medical device and does not diagnose, treat, or cure any condition. If you have concerns about your health, please consult a qualified healthcare provider.";
+
+/**
+ * Get symptom context for a given symptom ID, phase, and subPhase.
+ * Returns { label, description, hormoneContext, phaseContext, disclaimer } or null if symptom not in catalog.
+ */
+function getSymptomContext(symptomId, phase, subPhase) {
+  const symptom = SYMPTOM_CATALOG.find((s) => s.id === symptomId);
+  if (!symptom) return null;
+
+  const phaseGuide = PHASE_GUIDES[phase] || null;
+
+  return {
+    label: symptom.label,
+    description: symptom.description,
+    hormoneContext: symptom.hormoneContext,
+    phaseContext: phaseGuide ? phaseGuide.context : null,
+    disclaimer: WELLNESS_DISCLAIMER,
+  };
+}
+return Object.freeze({ SYMPTOM_CATALOG, MOOD_CATALOG, PHASE_GUIDES, WELLNESS_DISCLAIMER, getSymptomContext });
+})();
+
+/* ===== src/core/insightEngine.js ===== */
+__lfMods["src/core/insightEngine.js"] = (() => { "use strict";
+// src/core/insightEngine.js — LunaFlow symptom sense-making & insight generation (BRIEF §4.4).
+// Pure Vanilla ESM: zero dependencies, zero DOM/BOM globals. Safe to import in Node.
+
+const { analyzeCycles, classifyCyclePhase, daysBetween, addDays } = __lfRequire("src/core/cycleEngine.js");
+const { SYMPTOM_CATALOG, MOOD_CATALOG, PHASE_GUIDES, WELLNESS_DISCLAIMER } = __lfRequire("src/core/symptomKnowledge.js");
+
+/**
+ * Analyze symptoms from daily logs (BRIEF §4.4).
+ * Returns a map of symptomId -> symptom analytics object.
+ */
+function analyzeSymptoms(state, analysis = null) {
+  const profile = state.profile || {};
+  const dailyLogs = state.dailyLogs || {};
+
+  // If no analysis provided, compute it from state
+  if (!analysis) {
+    analysis = analyzeCycles(state);
+  }
+
+  const { cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+
+  // Symptom accumulators
+  const symptomStats = new Map();
+
+  // Map each logged day to its cycle position and phase
+  for (const [dateIso, entry] of Object.entries(dailyLogs)) {
+    if (!entry || typeof entry !== "object") continue;
+
+    // Resolve cycle position
+    let cycleIndex = -1;
+    let cycleDay = null;
+    let phase = "unknown";
+    let subPhase = null;
+
+    if (cycleStartDates && cycleStartDates.length > 0) {
+      for (let i = 0; i < cycleStartDates.length; i++) {
+        const cycleStart = cycleStartDates[i];
+        const nextCycleStart = cycleStartDates[i + 1] || null;
+
+        if (nextCycleStart) {
+          if (dateIso >= cycleStart && dateIso < nextCycleStart) {
+            cycleIndex = i;
+            cycleDay = daysBetween(cycleStart, dateIso) + 1;
+            break;
+          }
+        } else {
+          // Last cycle: extends indefinitely
+          if (dateIso >= cycleStart) {
+            cycleIndex = i;
+            cycleDay = daysBetween(cycleStart, dateIso) + 1;
+            break;
+          }
+        }
+      }
+    }
+
+    if (cycleDay !== null && cycleDay >= 1 && cycleDay <= predictedCycleLengthDays) {
+      const classified = classifyCyclePhase(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+      phase = classified.phase;
+      subPhase = classified.subPhase;
+    }
+
+    // Accumulate symptom occurrences
+    if (Array.isArray(entry.symptoms)) {
+      for (const symptomId of entry.symptoms) {
+        if (!symptomStats.has(symptomId)) {
+          symptomStats.set(symptomId, {
+            totalOccurrences: 0,
+            phaseCounts: { menstrual: 0, follicular: 0, ovulatory: 0, luteal: 0 },
+            lateLutealCount: 0,
+            cyclesWithSymptomInDominantPhase: new Set(),
+            energyValues: [],
+          });
+        }
+
+        const stats = symptomStats.get(symptomId);
+        stats.totalOccurrences++;
+
+        if (phase !== "unknown") {
+          stats.phaseCounts[phase]++;
+          if (subPhase === "late_luteal") {
+            stats.lateLutealCount++;
+          }
+          if (cycleIndex >= 0) {
+            stats.cyclesWithSymptomInDominantPhase.add(cycleIndex);
+          }
+        }
+
+        if (entry.energy !== null && entry.energy !== undefined) {
+          stats.energyValues.push(entry.energy);
+        }
+      }
+    }
+  }
+
+  // Compute dominant phase and final analytics for each symptom
+  const result = {};
+  for (const [symptomId, stats] of symptomStats.entries()) {
+    const dominantPhase = computeDominantPhase(stats.phaseCounts);
+    const cyclesWithSymptomInDominantPhase = countCyclesWithSymptomInPhase(dailyLogs, symptomId, dominantPhase, cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+    const totalObservedCycles = countTotalObservedCycles(cycleStartDates);
+    const crossCycleRecurrenceRate = totalObservedCycles > 0 ? cyclesWithSymptomInDominantPhase / totalObservedCycles : 0;
+
+    const meanEnergyWithSymptom = stats.energyValues.length > 0 ? stats.energyValues.reduce((sum, e) => sum + e, 0) / stats.energyValues.length : null;
+    const meanEnergyWithoutSymptom = computeMeanEnergyWithoutSymptom(dailyLogs, symptomId);
+    const energyDelta = (meanEnergyWithSymptom !== null && meanEnergyWithoutSymptom !== null) ? meanEnergyWithSymptom - meanEnergyWithoutSymptom : null;
+
+    result[symptomId] = {
+      totalOccurrences: stats.totalOccurrences,
+      phaseCounts: stats.phaseCounts,
+      lateLutealCount: stats.lateLutealCount,
+      dominantPhase,
+      cyclesWithSymptomInDominantPhase,
+      totalObservedCycles,
+      crossCycleRecurrenceRate: clamp(crossCycleRecurrenceRate, 0, 1),
+      meanEnergyWithSymptom,
+      meanEnergyWithoutSymptom,
+      energyDelta,
+    };
+  }
+
+  return result;
+}
+
+/**
+ * Generate empathetic, non-diagnostic wellness insights (BRIEF §4.4).
+ * Returns array of insight cards: { symptomId, title, message, disclaimer }
+ */
+function generateInsights(state, referenceDate = null) {
+  const profile = state.profile || {};
+  const dailyLogs = state.dailyLogs || {};
+
+  // Compute analysis
+  const analysis = analyzeCycles(state);
+  const symptomStats = analyzeSymptoms(state, analysis);
+
+  // Determine today's phase (if referenceDate provided or use latest log)
+  let todayPhase = "unknown";
+  let todaySubPhase = null;
+  if (referenceDate) {
+    const pos = resolvePosition(referenceDate, analysis);
+    if (pos) {
+      todayPhase = pos.phase;
+      todaySubPhase = pos.subPhase;
+    }
+  } else if (analysis.cycleStartDates && analysis.cycleStartDates.length > 0) {
+    // Use the latest log date as proxy for "today"
+    const sortedDates = Object.keys(dailyLogs).sort();
+    if (sortedDates.length > 0) {
+      const latestDate = sortedDates[sortedDates.length - 1];
+      const pos = resolvePosition(latestDate, analysis);
+      if (pos) {
+        todayPhase = pos.phase;
+        todaySubPhase = pos.subPhase;
+      }
+    }
+  }
+
+  // Generate insights for symptoms with recurring patterns
+  const insights = [];
+  for (const [symptomId, stats] of Object.entries(symptomStats)) {
+    if (stats.totalOccurrences < 2) continue; // skip one-off symptoms
+
+    const symptomInfo = SYMPTOM_CATALOG.find((s) => s.id === symptomId);
+    if (!symptomInfo) continue;
+
+    const phaseGuide = PHASE_GUIDES[stats.dominantPhase] || null;
+    const message = generateInsightMessage(symptomInfo, stats, phaseGuide, todayPhase, todaySubPhase);
+
+    insights.push({
+      symptomId,
+      title: symptomInfo.label,
+      message,
+      disclaimer: WELLNESS_DISCLAIMER,
+    });
+  }
+
+  return insights;
+}
+
+// --- Internal helpers (not exported) ---
+
+function computeDominantPhase(phaseCounts) {
+  // Deterministic tie-break order: menstrual, luteal, ovulatory, follicular
+  const order = ["menstrual", "luteal", "ovulatory", "follicular"];
+  let maxCount = 0;
+  let dominant = "unknown";
+
+  for (const phase of order) {
+    if (phaseCounts[phase] > maxCount) {
+      maxCount = phaseCounts[phase];
+      dominant = phase;
+    }
+  }
+
+  return dominant;
+}
+
+function countCyclesWithSymptomInPhase(dailyLogs, symptomId, targetPhase, cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay) {
+  const cycles = new Set();
+
+  for (const [dateIso, entry] of Object.entries(dailyLogs)) {
+    if (!entry || !Array.isArray(entry.symptoms)) continue;
+    if (!entry.symptoms.includes(symptomId)) continue;
+
+    // Resolve cycle index and phase
+    let cycleIndex = -1;
+    for (let i = 0; i < cycleStartDates.length; i++) {
+      const cycleStart = cycleStartDates[i];
+      const nextCycleStart = cycleStartDates[i + 1] || null;
+
+      if (nextCycleStart) {
+        if (dateIso >= cycleStart && dateIso < nextCycleStart) {
+          cycleIndex = i;
+          break;
+        }
+      } else {
+        if (dateIso >= cycleStart) {
+          cycleIndex = i;
+          break;
+        }
+      }
+    }
+
+    if (cycleIndex < 0) continue;
+
+    const cycleDay = daysBetween(cycleStartDates[cycleIndex], dateIso) + 1;
+    const { phase } = classifyCyclePhase(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+
+    if (phase === targetPhase) {
+      cycles.add(cycleIndex);
+    }
+  }
+
+  return cycles.size;
+}
+
+function countTotalObservedCycles(cycleStartDates) {
+  // Minimum 1 if any dated logs map to a cycle (per BRIEF §4.4)
+  if (cycleStartDates && cycleStartDates.length > 0) {
+    return cycleStartDates.length;
+  }
+  return 0;
+}
+
+function computeMeanEnergyWithoutSymptom(dailyLogs, symptomId) {
+  const energies = [];
+
+  for (const [dateIso, entry] of Object.entries(dailyLogs)) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.energy === null || entry.energy === undefined) continue;
+
+    // Check if this day has the symptom
+    const hasSymptom = Array.isArray(entry.symptoms) && entry.symptoms.includes(symptomId);
+    if (!hasSymptom) {
+      energies.push(entry.energy);
+    }
+  }
+
+  return energies.length > 0 ? energies.reduce((sum, e) => sum + e, 0) / energies.length : null;
+}
+
+function resolvePosition(dateIso, analysis) {
+  const { cycleStartDates, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay } = analysis;
+
+  if (!cycleStartDates || cycleStartDates.length === 0) return null;
+
+  for (let i = 0; i < cycleStartDates.length; i++) {
+    const cycleStart = cycleStartDates[i];
+    const nextCycleStart = cycleStartDates[i + 1] || null;
+
+    if (nextCycleStart) {
+      if (dateIso >= cycleStart && dateIso < nextCycleStart) {
+        const cycleDay = daysBetween(cycleStart, dateIso) + 1;
+        return classifyCyclePhase(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+      }
+    } else {
+      if (dateIso >= cycleStart) {
+        const cycleDay = daysBetween(cycleStart, dateIso) + 1;
+        return classifyCyclePhase(cycleDay, predictedCycleLengthDays, predictedPeriodDurationDays, ovulationDay);
+      }
+    }
+  }
+
+  return null;
+}
+
+function generateInsightMessage(symptomInfo, stats, phaseGuide, todayPhase, todaySubPhase) {
+  let message = `You've logged "${symptomInfo.label}" ${stats.totalOccurrences} time${stats.totalOccurrences === 1 ? "" : "s"}.`;
+
+  if (stats.dominantPhase !== "unknown") {
+    const guide = phaseGuide || PHASE_GUIDES[stats.dominantPhase];
+    if (guide) {
+      message += ` This symptom most often appears during your ${guide.label.toLowerCase()}. ${symptomInfo.hormoneContext}`;
+    }
+  }
+
+  if (stats.energyDelta !== null && Math.abs(stats.energyDelta) > 0.5) {
+    const direction = stats.energyDelta < 0 ? "lower" : "higher";
+    message += ` On days with this symptom, your average energy is ${Math.abs(stats.energyDelta).toFixed(1)} points ${direction} than on days without it.`;
+  }
+
+  return message;
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+return Object.freeze({ analyzeSymptoms, generateInsights });
+})();
+
+/* ===== src/ui/hormoneChart.js ===== */
+__lfMods["src/ui/hormoneChart.js"] = (() => { "use strict";
+// src/ui/hormoneChart.js — LunaFlow interactive hormone chart (BRIEF §2.4, §2.5).
+// Pure Vanilla ESM: zero dependencies, zero network, zero external URLs.
+// `buildHormoneChartSvg` is a PURE STRING builder (Node-testable); only
+// `mountHormoneChart` touches the DOM, and it guards against non-browser use.
+
+const { PHASE_GUIDES } = __lfRequire("src/core/symptomKnowledge.js");
+
+// --- Chart geometry (shared by the string builder and the DOM mount) ------
+
+const DEFAULT_WIDTH = 640;
+const DEFAULT_HEIGHT = 260;
+const PAD_L = 40;
+const PAD_R = 14;
+const PAD_T = 52; // headroom for the shark fin / legend row
+const PAD_B = 30;
+
+function clamp(min, max, value) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function clamp01(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return clamp(0, 1, n);
+}
+
+/**
+ * Playful Shark Week fin scale (BRIEF §2.5).
+ * Monotonic: the closer `daysUntilNextPeriod` gets to 0, the larger the fin —
+ * clamped to [0.35, 1.35]. A non-finite countdown (unknown) behaves like the
+ * farthest point (smallest fin); negative countdowns clamp to 0.
+ *
+ * @param {number|null} daysUntilNextPeriod
+ * @param {number} cycleLength
+ * @param {number} periodDuration
+ * @returns {number} fin scale in [0.35, 1.35]
+ */
+function computeSharkFinScale(daysUntilNextPeriod, cycleLength, periodDuration) {
+  const L = Number(cycleLength);
+  const P = Number(periodDuration);
+  if (!Number.isFinite(L) || !Number.isFinite(P)) {
+    throw new TypeError("computeSharkFinScale: cycleLength and periodDuration must be finite numbers");
+  }
+  const span = Math.max(1, L - P);
+  // null/undefined/NaN countdown == unknown -> farthest point (smallest fin).
+  // NB: Number(null) === 0, so null must be caught before coercion.
+  const raw = daysUntilNextPeriod === null || daysUntilNextPeriod === undefined ? NaN : Number(daysUntilNextPeriod);
+  let d = Number.isFinite(raw) ? raw : span;
+  d = Math.max(0, d);
+  return clamp(0.35, 1.35, 0.35 + 1.0 * (1 - d / span));
+}
+
+function normalizeOptions(options) {
+  const o = options && typeof options === "object" ? options : {};
+  return {
+    theme: typeof o.theme === "string" && o.theme.length > 0 ? o.theme : "soft-light",
+    showHormoneWaves: o.showHormoneWaves !== false,
+    showLhCurve: o.showLhCurve === true,
+    showFertileWindow: o.showFertileWindow !== false,
+    menstrual: o.menstrual === true,
+    finScale: Number.isFinite(o.finScale) ? clamp(0.35, 1.35, Number(o.finScale)) : 0.35,
+    todayCycleDay: Number.isFinite(o.todayCycleDay) ? Number(o.todayCycleDay) : null,
+    ovulationDay: Number.isFinite(o.ovulationDay) ? Number(o.ovulationDay) : null,
+    width: Number.isFinite(o.width) && o.width > 0 ? Number(o.width) : DEFAULT_WIDTH,
+    height: Number.isFinite(o.height) && o.height > 0 ? Number(o.height) : DEFAULT_HEIGHT,
+  };
+}
+
+/** Map cycle day (1..L) -> viewBox x coordinate. */
+function makeDayMapper(pointCount, width) {
+  const plotW = width - PAD_L - PAD_R;
+  return function xForDay(day) {
+    if (pointCount >= 2) return PAD_L + ((day - 1) / (pointCount - 1)) * plotW;
+    return PAD_L + plotW / 2;
+  };
+}
+
+/** Map a normalized 0..1 hormone value -> viewBox y coordinate. */
+function makeValueMapper(height) {
+  const plotH = height - PAD_T - PAD_B;
+  return function yFor(value01) {
+    return PAD_T + (1 - clamp01(value01)) * plotH;
+  };
+}
+
+/** Smooth midpoint-quadratic path through [x, y] points. */
+function smoothPath(pts) {
+  if (pts.length === 0) return "";
+  const f = (n) => Number(n.toFixed(2));
+  if (pts.length === 1) return `M ${f(pts[0][0])} ${f(pts[0][1])}`;
+  let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    d += ` Q ${f(x0)} ${f(y0)} ${f((x0 + x1) / 2)} ${f((y0 + y1) / 2)}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L ${f(last[0])} ${f(last[1])}`;
+  return d;
+}
+
+/** Leading run of menstrual-phase days (the "Week of Blood" band span). */
+function leadingMenstrualCount(points) {
+  let n = 0;
+  while (n < points.length && points[n].phase === "menstrual") n++;
+  return n;
+}
+
+/** Ovulation day derived from the curve's ovulatory phase, if visible. */
+function derivedOvulationDay(points) {
+  let ov = null;
+  for (const p of points) {
+    if (p.phase === "ovulatory" && (ov === null || p.cycleDay > ov)) ov = p.cycleDay;
+  }
+  return ov;
+}
+
+/** Playful dorsal fin silhouette (local coords, baseline y=0, ~34x30). */
+const FIN_PATH = "M 0 0 C 4 -16, 9 -28, 15 -30 C 19 -20, 26 -8, 34 0 Z";
+
+/** Full cartoon swimming shark parts (local coords, nose toward +x). */
+const SHARK_BODY_PATH =
+  "M -28 0 C -20 -11, -4 -15, 10 -11 C 22 -8, 30 -4, 34 0 C 30 4, 22 8, 10 11 C -4 15, -20 11, -28 0 Z";
+const SHARK_TAIL_PATH = "M -28 0 L -42 -11 L -37 0 L -42 11 Z";
+const SHARK_DORSAL_PATH = "M -2 -10 L 4 -20 L 11 -9 Z";
+
+function esc(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Build the hormone chart as a pure SVG string (Node-testable, zero external
+ * URLs — no xmlns attribute is needed for inline HTML-embedded SVG).
+ *
+ * @param {Array<{cycleDay:number, phase:string, estrogen:number, progesterone:number, lh:number, calibratedEnergy:number}>} curve
+ *        Output of `generateCycleCurve` (days 1..L, ascending).
+ * @param {object} options theme / showHormoneWaves / showLhCurve / showFertileWindow /
+ *        menstrual / finScale / todayCycleDay / ovulationDay / width / height.
+ * @returns {string} SVG markup.
+ */
+function buildHormoneChartSvg(curve, options = {}) {
+  const opts = normalizeOptions(options);
+  const points = Array.isArray(curve) ? curve : [];
+  const L = points.length;
+  const W = opts.width;
+  const H = opts.height;
+  const plotW = W - PAD_L - PAD_R;
+  const plotH = H - PAD_T - PAD_B;
+  const xForDay = makeDayMapper(L, W);
+  const yFor = makeValueMapper(H);
+  const isSharkWeek = opts.theme === "shark-week";
+
+  if (L === 0) {
+    return (
+      `<svg class="lf-hormone-chart lf-scrub-plot" viewBox="0 0 ${W} ${H}" role="img" ` +
+      `aria-label="Hormone chart: no cycle data logged yet">` +
+      `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="14">` +
+      `Log a few days to see your hormone waves</text></svg>`
+    );
+  }
+
+  const parts = [];
+  parts.push(
+    `<svg class="lf-hormone-chart lf-scrub-plot" viewBox="0 0 ${W} ${H}" role="img" ` +
+      `aria-label="Hormone chart across a ${L}-day cycle: estrogen, progesterone${opts.showLhCurve ? ", LH" : ""}` +
+      `${opts.showFertileWindow ? " and the fertile window band" : ""}. Hormone values are normalized 0 to 1.">`
+  );
+
+  // --- Plot backdrop grid (calm horizon lines) ----------------------------
+  for (const v of [0, 0.5, 1]) {
+    const y = yFor(v);
+    parts.push(
+      `<line x1="${PAD_L}" y1="${y}" x2="${W - PAD_R}" y2="${y}" stroke="var(--text-muted)" ` +
+        `stroke-width="1" opacity="0.18"${v === 0 ? "" : ` stroke-dasharray="2 5"`} />`
+    );
+  }
+
+  // --- Fertile window band (BRIEF §4.2 rule 10) ---------------------------
+  const ov = opts.ovulationDay !== null ? opts.ovulationDay : derivedOvulationDay(points);
+  if (opts.showFertileWindow && ov !== null) {
+    const start = Math.max(1, ov - 5);
+    const end = Math.min(L, ov + 1);
+    const x1 = xForDay(start);
+    const x2 = xForDay(end);
+    parts.push(
+      `<rect class="lf-fertile-band" x="${x1.toFixed(2)}" y="${PAD_T}" width="${Math.max(0, x2 - x1).toFixed(2)}" ` +
+        `height="${plotH}" fill="var(--accent-secondary)" opacity="0.16" />`
+    );
+  }
+
+  // --- Shark Week: crimson "Week of Blood" menstrual band ------------------
+  const bandEnd = isSharkWeek ? leadingMenstrualCount(points) : 0;
+  if (isSharkWeek && opts.menstrual && bandEnd >= 1) {
+    const x1 = xForDay(1);
+    const x2 = xForDay(bandEnd);
+    const cx = (x1 + x2) / 2;
+    parts.push(
+      `<rect class="lf-week-of-blood-band" x="${x1.toFixed(2)}" y="${PAD_T}" ` +
+        `width="${Math.max(0, x2 - x1).toFixed(2)}" height="${plotH}" rx="6" ` +
+        `fill="var(--accent-primary)" opacity="0.22" />` +
+      `<text class="lf-week-of-blood-label" x="${cx.toFixed(2)}" y="${PAD_T - 8}" text-anchor="middle" ` +
+        `fill="var(--text-primary)" font-size="11" font-weight="700">Week of Blood</text>`
+    );
+  }
+
+  // --- Shark Week: calm water horizon (kept even when waves are hidden) ----
+  if (isSharkWeek) {
+    const horizonY = PAD_T + plotH * 0.62;
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const x = PAD_L + (i / 48) * plotW;
+      pts.push([x, horizonY + Math.sin((i / 48) * Math.PI * 3) * 5]);
+    }
+    parts.push(
+      `<path class="lf-water-horizon" d="${smoothPath(pts)}" fill="none" stroke="var(--accent-secondary)" ` +
+        `stroke-width="1.5" opacity="0.35" />`
+    );
+  }
+
+  // --- Shark Week: dorsal fin (non-menstrual) OR full swimming shark -------
+  if (isSharkWeek) {
+    if (!opts.menstrual) {
+      const fx = W - PAD_R - 46;
+      const fy = PAD_T - 6;
+      parts.push(
+        `<g class="lf-shark-fin-slot" transform="translate(${fx}, ${fy}) scale(${opts.finScale})">` +
+          `<path class="lf-shark-fin" d="${FIN_PATH}" fill="var(--accent-secondary)" opacity="0.9" ` +
+          `style="transform-box:fill-box;transform-origin:center" /></g>`
+      );
+    } else {
+      const yMid = PAD_T + plotH / 2;
+      parts.push(
+        `<g class="lf-shark-swimmer"><g transform="translate(0, ${yMid.toFixed(2)})">` +
+          `<g class="lf-shark-body" style="transform-box:fill-box;transform-origin:center">` +
+          `<path d="${SHARK_TAIL_PATH}" fill="var(--accent-secondary)" opacity="0.9" />` +
+          `<path d="${SHARK_BODY_PATH}" fill="var(--accent-secondary)" opacity="0.9" />` +
+          `<path d="${SHARK_DORSAL_PATH}" fill="var(--accent-secondary)" opacity="0.9" />` +
+          `<circle cx="20" cy="-3" r="2.2" fill="var(--text-primary)" />` +
+          `<path d="M 26 4 Q 29 6 32 4" fill="none" stroke="var(--text-primary)" stroke-width="1.2" />` +
+          `</g></g></g>`
+      );
+    }
+  }
+
+  // --- Hormone wave paths (hidden cleanly when showHormoneWaves === false) -
+  if (opts.showHormoneWaves) {
+    const e2Pts = points.map((p) => [xForDay(p.cycleDay), yFor(p.estrogen)]);
+    const p4Pts = points.map((p) => [xForDay(p.cycleDay), yFor(p.progesterone)]);
+    parts.push(
+      `<path class="lf-hormone-path lf-series-e2" data-series="estrogen" d="${smoothPath(e2Pts)}" ` +
+        `fill="none" stroke="var(--accent-warm)" stroke-width="2.5" />`
+    );
+    parts.push(
+      `<path class="lf-hormone-path lf-series-p4" data-series="progesterone" d="${smoothPath(p4Pts)}" ` +
+        `fill="none" stroke="var(--accent-tertiary)" stroke-width="2.5" />`
+    );
+    if (opts.showLhCurve) {
+      const lhPts = points.map((p) => [xForDay(p.cycleDay), yFor(p.lh)]);
+      parts.push(
+        `<path class="lf-hormone-path lf-series-lh" data-series="lh" d="${smoothPath(lhPts)}" ` +
+          `fill="none" stroke="var(--accent-secondary)" stroke-width="2" />`
+      );
+    }
+  }
+
+  // --- Predicted / calibrated energy curve (always drawn; 1..5 -> 0..1) ----
+  const enPts = points.map((p) => {
+    const e = Number.isFinite(p.calibratedEnergy) ? p.calibratedEnergy : p.energyBase;
+    return [xForDay(p.cycleDay), yFor((e - 1) / 4)];
+  });
+  parts.push(
+    `<path class="lf-hormone-path lf-energy-path" data-series="energy" d="${smoothPath(enPts)}" ` +
+      `fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-dasharray="6 5" />`
+  );
+
+  // --- Today marker ------------------------------------------------------
+  if (opts.todayCycleDay !== null && opts.todayCycleDay >= 1 && opts.todayCycleDay <= L) {
+    const x = xForDay(opts.todayCycleDay);
+    parts.push(
+      `<g class="lf-today-marker"><line x1="${x.toFixed(2)}" y1="${PAD_T}" x2="${x.toFixed(2)}" ` +
+        `y2="${H - PAD_B}" stroke="var(--accent-primary)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7" />` +
+        `<text x="${x.toFixed(2)}" y="${PAD_T - 6}" text-anchor="middle" fill="var(--accent-primary)" ` +
+        `font-size="10" font-weight="700">Today</text></g>`
+    );
+  }
+
+  // --- Scrub line (positioned by mountHormoneChart while dragging) ---------
+  parts.push(
+    `<line class="lf-scrub-line" x1="-20" y1="${PAD_T}" x2="-20" y2="${H - PAD_B}" ` +
+      `stroke="var(--text-primary)" stroke-width="1.5" opacity="0" />`
+  );
+
+  // --- X-axis day labels -------------------------------------------------
+  parts.push(
+    `<text x="${xForDay(1).toFixed(2)}" y="${H - 8}" text-anchor="start" fill="var(--text-muted)" font-size="10">Day 1</text>` +
+      (L >= 2
+        ? `<text x="${xForDay(L).toFixed(2)}" y="${H - 8}" text-anchor="end" fill="var(--text-muted)" font-size="10">Day ${L}</text>`
+        : "")
+  );
+
+  // --- Legend (mirrors exactly what is drawn) --------------------------------
+  const legend = [];
+  if (opts.showHormoneWaves) {
+    legend.push(["E2", "var(--accent-warm)", false]);
+    legend.push(["P4", "var(--accent-tertiary)", false]);
+    if (opts.showLhCurve) legend.push(["LH", "var(--accent-secondary)", false]);
+  }
+  legend.push(["Energy", "var(--accent-primary)", true]);
+  legend.forEach(([label, color, dashed], i) => {
+    const x = PAD_L + i * 110;
+    const y = 20;
+    parts.push(
+      `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y}" stroke="${color}" stroke-width="3"${dashed ? ` stroke-dasharray="4 3"` : ""} />` +
+        `<text x="${x + 28}" y="${y + 4}" fill="var(--text-muted)" font-size="11">${esc(label)}</text>`
+    );
+  });
+
+  parts.push(`</svg>`);
+  return parts.join("");
+}
+
+/**
+ * Mount the interactive hormone chart into `container` with pointer/touch day
+ * scrubbing and keyboard inspection (BRIEF §2.1: Pointer Events, 44px targets,
+ * prefers-reduced-motion handled by animations.css).
+ *
+ * @param {Element} container host element (content is replaced).
+ * @param {Array} curve output of `generateCycleCurve`.
+ * @param {object} options same shape as buildHormoneChartSvg.
+ * @returns {{ destroy(): void }} controller for the shell.
+ */
+function mountHormoneChart(container, curve, options = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("mountHormoneChart: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("mountHormoneChart requires a DOM environment");
+  }
+
+  const points = Array.isArray(curve) ? curve : [];
+  const opts = normalizeOptions(options);
+  const L = points.length;
+
+  container.textContent = "";
+  container.insertAdjacentHTML("beforeend", buildHormoneChartSvg(points, opts));
+  const svg = container.querySelector("svg");
+  if (!svg) throw new Error("mountHormoneChart: SVG markup failed to parse");
+
+  const readout = document.createElement("div");
+  readout.className = "lf-chart-readout";
+  readout.setAttribute("aria-live", "polite");
+  container.appendChild(readout);
+
+  const listeners = [];
+  const listen = (node, type, fn) => {
+    node.addEventListener(type, fn);
+    listeners.push([node, type, fn]);
+  };
+
+  const xForDay = makeDayMapper(L, opts.width);
+  const scrubLine = svg.querySelector(".lf-scrub-line");
+  let selectedDay =
+    opts.todayCycleDay !== null && opts.todayCycleDay >= 1 && opts.todayCycleDay <= L
+      ? Math.round(opts.todayCycleDay)
+      : null;
+  let scrubbing = false;
+
+  function dayFromClientX(clientX) {
+    if (L < 2) return null;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return null;
+    const plotW = opts.width - PAD_L - PAD_R;
+    const vx = ((clientX - rect.left) / rect.width) * opts.width;
+    const day = Math.round(1 + ((vx - PAD_L) / plotW) * (L - 1));
+    return Math.min(L, Math.max(1, day));
+  }
+
+  function renderSelection() {
+    if (selectedDay === null || L === 0) {
+      readout.textContent = "Tap or drag across the waves to inspect a cycle day.";
+      if (scrubLine) scrubLine.setAttribute("opacity", "0");
+      return;
+    }
+    const entry = points[selectedDay - 1];
+    const guide = PHASE_GUIDES[entry.phase];
+    const phaseLabel = guide ? guide.label : entry.phase;
+    readout.textContent =
+      `Day ${entry.cycleDay} of ~${L} · ${phaseLabel}` +
+      (entry.subPhase === "late_luteal" ? " (late luteal)" : "") +
+      ` · E2 ${Math.round(entry.estrogen * 100)}% · P4 ${Math.round(entry.progesterone * 100)}%` +
+      (opts.showLhCurve ? ` · LH ${Math.round(entry.lh * 100)}%` : "") +
+      ` · Energy ${(Number.isFinite(entry.calibratedEnergy) ? entry.calibratedEnergy : entry.energyBase).toFixed(1)}/5`;
+    if (scrubLine) {
+      const x = xForDay(entry.cycleDay);
+      scrubLine.setAttribute("x1", String(x));
+      scrubLine.setAttribute("x2", String(x));
+      scrubLine.setAttribute("opacity", "1");
+    }
+  }
+
+  listen(svg, "pointerdown", (ev) => {
+    scrubbing = true;
+    if (typeof svg.setPointerCapture === "function") svg.setPointerCapture(ev.pointerId);
+    const day = dayFromClientX(ev.clientX);
+    if (day !== null) selectedDay = day;
+    renderSelection();
+    ev.preventDefault();
+  });
+
+  listen(svg, "pointermove", (ev) => {
+    if (!scrubbing) return;
+    const day = dayFromClientX(ev.clientX);
+    if (day !== null && day !== selectedDay) {
+      selectedDay = day;
+      renderSelection();
+    }
+    ev.preventDefault();
+  });
+
+  const endScrub = () => {
+    scrubbing = false;
+  };
+  listen(svg, "pointerup", endScrub);
+  listen(svg, "pointercancel", endScrub);
+
+  // Keyboard-accessible day inspection (BRIEF §2.1).
+  svg.setAttribute("tabindex", "0");
+  listen(svg, "keydown", (ev) => {
+    if (L < 1) return;
+    let day = selectedDay === null ? 1 : selectedDay;
+    if (ev.key === "ArrowRight") day += 1;
+    else if (ev.key === "ArrowLeft") day -= 1;
+    else if (ev.key === "Home") day = 1;
+    else if (ev.key === "End") day = L;
+    else return;
+    ev.preventDefault();
+    selectedDay = Math.min(L, Math.max(1, day));
+    renderSelection();
+  });
+
+  renderSelection();
+
+  return {
+    destroy() {
+      for (const [node, type, fn] of listeners) node.removeEventListener(type, fn);
+      listeners.length = 0;
+      container.textContent = "";
+    },
+  };
+}
+return Object.freeze({ computeSharkFinScale, buildHormoneChartSvg, mountHormoneChart });
+})();
+
+/* ===== src/ui/todayView.js ===== */
+__lfMods["src/ui/todayView.js"] = (() => { "use strict";
+// src/ui/todayView.js — LunaFlow Today view (BRIEF §2.1, §2.4, §2.5).
+// Pure Vanilla ESM: zero dependencies beyond the frozen core contract, zero
+// localStorage writes, zero network. All persistence is delegated to handlers
+// supplied by the app shell: onQuickLog(), onToggleHormoneWaves(v),
+// onToggleLhCurve(v), onToggleFertileWindow(v).
+
+const { generateCycleCurve } = __lfRequire("src/core/hormoneModel.js");
+const { generateInsights } = __lfRequire("src/core/insightEngine.js");
+const { PHASE_GUIDES, WELLNESS_DISCLAIMER } = __lfRequire("src/core/symptomKnowledge.js");
+const { resolveDateCyclePosition } = __lfRequire("src/core/cycleEngine.js");
+const { mountHormoneChart, computeSharkFinScale } = __lfRequire("src/ui/hormoneChart.js");
+
+const PHASE_RING_COLOR = {
+  menstrual: "var(--accent-primary)",
+  follicular: "var(--accent-secondary)",
+  ovulatory: "var(--accent-warm)",
+  luteal: "var(--accent-tertiary)",
+};
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child === null || child === undefined) continue; // tolerate optional children
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+/**
+ * Render the Today tab into `container`: breathing phase ring, cycle-day
+ * countdown, theme-aware phase label, quick-log trigger, mounted hormone chart
+ * with inline wave/LH/fertile toggles, and today's hormone & symptom
+ * explanation cards (generateInsights + PHASE_GUIDES + disclaimer).
+ *
+ * @param {Element} container host element (content is replaced).
+ * @param {object} state app state envelope (`state.profile`, `state.dailyLogs`).
+ * @param {object} analysis output of `analyzeCycles(state)`.
+ * @param {string|null} referenceDate strict YYYY-MM-DD "today" (null = cold start).
+ * @param {object} handlers onQuickLog / onToggleHormoneWaves / onToggleLhCurve / onToggleFertileWindow.
+ * @returns {{ destroy(): void }} controller for the shell.
+ */
+function renderTodayView(container, state, analysis, referenceDate = null, handlers = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("renderTodayView: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("renderTodayView requires a DOM environment");
+  }
+  if (!state || typeof state !== "object") {
+    throw new Error("renderTodayView: state is required");
+  }
+  if (!analysis || typeof analysis !== "object" || !Number.isFinite(analysis.predictedCycleLengthDays)) {
+    throw new Error("renderTodayView: analysis from analyzeCycles(state) is required");
+  }
+
+  const profile = state.profile || {};
+  const dailyLogs = state.dailyLogs || {};
+  const theme = typeof profile.theme === "string" ? profile.theme : "soft-light";
+  const curve = generateCycleCurve(analysis, dailyLogs);
+  const L = analysis.predictedCycleLengthDays;
+  const periodDuration = analysis.predictedPeriodDurationDays;
+
+  // Today's cycle position (null on cold start / unresolvable dates).
+  const today = referenceDate ? resolveDateCyclePosition(referenceDate, analysis) : null;
+  const phase = today && today.phase !== "unknown" ? today.phase : null;
+  const subPhase = today ? today.subPhase : null;
+  const cycleDay = today && today.cycleDay >= 1 ? today.cycleDay : null;
+  const daysUntilNextPeriod = today ? today.daysUntilNextPeriod : null;
+
+  const listeners = [];
+  const listen = (node, type, fn) => {
+    node.addEventListener(type, fn);
+    listeners.push([node, type, fn]);
+  };
+
+  // --- Local view toggles (shell persists via handlers, then may re-render) --
+  const viewFlags = {
+    showHormoneWaves: profile.showHormoneWaves !== false,
+    showLhCurve: profile.showLhCurve === true,
+    showFertileWindow: profile.showFertileWindow !== false,
+  };
+
+  const root = el("div", { class: "lf-today-view" });
+
+  // --- Header card: phase ring + label + countdown + quick log --------------
+  const ringColor = PHASE_RING_COLOR[phase] || "var(--text-muted)";
+  const R = 56;
+  const CIRC = 2 * Math.PI * R;
+  const progress = cycleDay !== null ? Math.min(1, Math.max(0, cycleDay / L)) : 0;
+
+  // Track + breathing progress arc (the .lf-phase-ring wrapper carries the
+  // lf-breathe animation from animations.css). Inline SVG via innerHTML — no
+  // namespace literals needed, keeping the zero-external-URL guarantee exact.
+  const ringSvgMarkup =
+    `<svg class="lf-phase-ring-svg" viewBox="0 0 140 140" role="img" aria-label="${
+      cycleDay !== null ? `Cycle day ${cycleDay} of about ${L}` : "No cycle day yet"
+    }">` +
+    `<circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-inset)" stroke-width="10" />` +
+    `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${ringColor}" stroke-width="10" stroke-linecap="round" ` +
+    `stroke-dasharray="${(progress * CIRC).toFixed(2)} ${CIRC.toFixed(2)}" transform="rotate(-90 70 70)" />` +
+    `<text x="70" y="66" text-anchor="middle" fill="var(--text-primary)" font-size="20" font-weight="700">` +
+    `${cycleDay !== null ? `Day ${cycleDay}` : "—"}</text>` +
+    `<text x="70" y="88" text-anchor="middle" fill="var(--text-muted)" font-size="12">` +
+    `${cycleDay !== null ? `of ~${L}` : "not yet known"}</text></svg>`;
+
+  const phaseRing = el("div", { class: "lf-phase-ring" });
+  phaseRing.innerHTML = ringSvgMarkup;
+
+  const guide = phase ? PHASE_GUIDES[phase] : null;
+  let phaseLabel = guide ? guide.label : "Getting to know your cycle";
+  if (theme === "shark-week" && phase === "menstrual") phaseLabel += " · Shark Week 🦈";
+  if (subPhase === "late_luteal") phaseLabel += " (late luteal)";
+
+  let countdownText = "Log your first day to unlock your countdown.";
+  if (daysUntilNextPeriod !== null) {
+    if (daysUntilNextPeriod <= 0) countdownText = "Your period may start today.";
+    else countdownText = `Period expected in about ${daysUntilNextPeriod} day${daysUntilNextPeriod === 1 ? "" : "s"}.`;
+  }
+
+  const quickLogBtn = el("button", { type: "button", class: "lf-btn", text: "Quick log today" });
+  listen(quickLogBtn, "click", () => {
+    if (typeof handlers.onQuickLog === "function") handlers.onQuickLog();
+  });
+
+  const headerCard = el("section", { class: "lf-card", "aria-labelledby": "lf-today-title" }, [
+    el("h1", { id: "lf-today-title", text: "Today" }),
+    phaseRing,
+    el("h2", { class: "lf-today-phase-label", text: phaseLabel }),
+    guide ? el("p", { class: "lf-today-phase-context", text: guide.context }) : null,
+    el("p", { class: "lf-today-countdown", text: countdownText }),
+    quickLogBtn,
+  ]);
+  root.appendChild(headerCard);
+
+  // --- Hormone chart card with inline toggles (BRIEF §2.4, §2.5) -----------
+  const chartHost = el("div", { class: "lf-today-chart-host" });
+  let chartController = null;
+
+  function chartOptions() {
+    return {
+      theme,
+      showHormoneWaves: viewFlags.showHormoneWaves,
+      showLhCurve: viewFlags.showLhCurve,
+      showFertileWindow: viewFlags.showFertileWindow,
+      menstrual: phase === "menstrual",
+      finScale: computeSharkFinScale(daysUntilNextPeriod, L, periodDuration),
+      todayCycleDay: cycleDay,
+    };
+  }
+
+  function remountChart() {
+    if (chartController && typeof chartController.destroy === "function") chartController.destroy();
+    chartController = mountHormoneChart(chartHost, curve, chartOptions());
+  }
+
+  function makeToggle(labelText, key, handlerName) {
+    const input = el("input", { type: "checkbox", id: `lf-today-${key}` });
+    input.checked = viewFlags[key];
+    listen(input, "change", (ev) => {
+      viewFlags[key] = ev.target.checked;
+      remountChart(); // immediate local feedback; shell persists via handler
+      if (typeof handlers[handlerName] === "function") handlers[handlerName](ev.target.checked);
+    });
+    return el("label", { class: "lf-toggle", for: `lf-today-${key}` }, [
+      input,
+      el("span", { text: labelText }),
+    ]);
+  }
+
+  const chartCard = el("section", { class: "lf-card", "aria-labelledby": "lf-today-chart-title" }, [
+    el("h2", { id: "lf-today-chart-title", text: "Hormone waves" }),
+    makeToggle("Show hormone wave curves", "showHormoneWaves", "onToggleHormoneWaves"),
+    makeToggle("Show LH curve overlay", "showLhCurve", "onToggleLhCurve"),
+    makeToggle("Show fertile window", "showFertileWindow", "onToggleFertileWindow"),
+    chartHost,
+  ]);
+  root.appendChild(chartCard);
+
+  // --- Today's hormone snapshot card --------------------------------------
+  const todayEntry = cycleDay !== null && curve[cycleDay - 1] ? curve[cycleDay - 1] : null;
+  const hormoneLines = todayEntry
+    ? [
+        `Estrogen (E2): ${Math.round(todayEntry.estrogen * 100)}% of peak`,
+        `Progesterone (P4): ${Math.round(todayEntry.progesterone * 100)}% of peak`,
+        viewFlags.showLhCurve ? `LH: ${Math.round(todayEntry.lh * 100)}% of peak` : null,
+        `Predicted energy: ${(Number.isFinite(todayEntry.calibratedEnergy) ? todayEntry.calibratedEnergy : todayEntry.energyBase).toFixed(1)} / 5`,
+      ].filter(Boolean)
+    : ["Log today to see your hormone snapshot."];
+
+  const hormoneCard = el("section", { class: "lf-card lf-card--inset", "aria-labelledby": "lf-today-hormones-title" }, [
+    el("h2", { id: "lf-today-hormones-title", text: "Today's hormones" }),
+    ...hormoneLines.map((line) => el("p", { class: "lf-hormone-line", text: line })),
+  ]);
+  root.appendChild(hormoneCard);
+
+  // --- Symptom insight cards (generateInsights + disclaimer) ----------------
+  const insights = generateInsights(state, referenceDate);
+  if (insights.length === 0) {
+    root.appendChild(
+      el("section", { class: "lf-card lf-card--inset" }, [
+        el("h2", { text: "Symptom patterns" }),
+        el("p", { text: "No recurring symptom patterns yet — keep logging and LunaFlow will connect the dots for you." }),
+      ])
+    );
+  } else {
+    for (const insight of insights) {
+      root.appendChild(
+        el("section", { class: "lf-card", "data-symptom": insight.symptomId }, [
+          el("h2", { text: insight.title }),
+          el("p", { text: insight.message }),
+          el("p", { class: "lf-disclaimer", text: insight.disclaimer || WELLNESS_DISCLAIMER }),
+        ])
+      );
+    }
+  }
+
+  // --- Wellness disclaimer footer ------------------------------------------
+  root.appendChild(el("p", { class: "lf-disclaimer lf-today-disclaimer", text: WELLNESS_DISCLAIMER }));
+
+  container.textContent = "";
+  container.appendChild(root);
+  remountChart();
+
+  return {
+    destroy() {
+      for (const [node, type, fn] of listeners) node.removeEventListener(type, fn);
+      listeners.length = 0;
+      if (chartController && typeof chartController.destroy === "function") chartController.destroy();
+      root.remove();
+    },
+  };
+}
+
+return Object.freeze({ renderTodayView, default: renderTodayView });
+})();
+
+/* ===== src/ui/calendarView.js ===== */
+__lfMods["src/ui/calendarView.js"] = (() => { "use strict";
+// src/ui/calendarView.js — LunaFlow interactive month calendar (BRIEF §2.4, §3).
+// Pure Vanilla ESM: zero dependencies, zero network, zero external URLs, zero
+// localStorage writes. `buildMonthGrid` is a PURE function (Node-testable);
+// only `renderCalendarView` touches the DOM, and it guards against non-browser use.
+//
+// Grid convention: MONDAY-FIRST, exactly 42 cells (6 weeks × 7 days). The first
+// cell is the Monday on or before the 1st of the requested month; trailing days
+// of the following month are included with `inMonth: false`.
+//
+// Cycle-flag semantics (documented for review):
+// - `phase` / `isFertile` / `isOvulation` use the engine's canonical resolver
+//   (`resolveDateCyclePosition`) for dates it can resolve; dates it cannot
+//   resolve (before the first logged cycle start, or beyond the last cycle's
+//   resolved horizon) fall back to a regular L-day projection anchored at
+//   `analysis.anchorDate` (BRIEF §4.2 rules 6/10/11), so future months still
+//   show predicted fertile/ovulation markers.
+// - `isPredictedPeriod` is true only for dates inside a projected period window
+//   ([anchor + m·L, anchor + m·L + P − 1], m ≥ 0) that do NOT carry a logged
+//   qualifying flow (light/medium/heavy). Logged period days are marked via the
+//   `flow` field instead, so logged and predicted markers never double up.
+// - `isFertile` / `isOvulation` respect `profile.showFertileWindow` (BRIEF §2.2):
+//   when false, both flags are false everywhere; `phase` is unaffected.
+
+const { FLOW_VALUES, isValidIsoDate } = __lfRequire("src/core/schema.js");
+const { resolveDateCyclePosition, daysBetween, addDays, classifyCyclePhase } = __lfRequire("src/core/cycleEngine.js");
+
+/** Flow values that start/extend a period episode (BRIEF §4.2 rule 1), derived from the frozen enum. */
+const QUALIFYING_FLOWS = new Set(FLOW_VALUES.filter((v) => v !== "none" && v !== "spotting"));
+
+function assertIsoDate(value, label) {
+  if (!isValidIsoDate(value)) {
+    throw new TypeError(`${label}: expected a strict YYYY-MM-DD date, got ${String(value)}`);
+  }
+}
+
+/**
+ * Build the Monday-first month grid (BRIEF §2.4). Pure & UTC-exact: all day
+ * arithmetic goes through Date.UTC / whole-day millisecond offsets, never local
+ * time, so the result is identical in every timezone (DST-safe by construction).
+ *
+ * @param {number} year full 4-digit year (1..9999)
+ * @param {number} monthIndex zero-based month (0=January .. 11=December)
+ * @param {object} state app state envelope (`state.profile`, `state.dailyLogs`)
+ * @param {object} analysis output of `analyzeCycles(state)`
+ * @param {string|null} [referenceDate] strict YYYY-MM-DD "today" for the isToday flag (null = none)
+ * @returns {{ year: number, monthIndex: number, cells: object[] }} exactly 42 cells, week-major from Monday
+ */
+function buildMonthGrid(year, monthIndex, state, analysis, referenceDate = null) {
+  if (!Number.isInteger(year) || year < 1 || year > 9999) {
+    throw new TypeError(`buildMonthGrid: year must be an integer 1..9999, got ${String(year)}`);
+  }
+  if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
+    throw new TypeError(`buildMonthGrid: monthIndex must be an integer 0..11, got ${String(monthIndex)}`);
+  }
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    throw new Error("buildMonthGrid: state envelope is required");
+  }
+  if (!analysis || typeof analysis !== "object" || !Number.isFinite(analysis.predictedCycleLengthDays)) {
+    throw new Error("buildMonthGrid: analysis from analyzeCycles(state) is required");
+  }
+  if (referenceDate !== null && referenceDate !== undefined) {
+    assertIsoDate(referenceDate, "buildMonthGrid: referenceDate");
+  }
+
+  const profile = state.profile || {};
+  const dailyLogs = state.dailyLogs || {};
+  const showFertileWindow = profile.showFertileWindow !== false; // omitted -> true (BRIEF §3.1 convention)
+
+  const L = Math.max(1, analysis.predictedCycleLengthDays);
+  const P = Math.max(1, analysis.predictedPeriodDurationDays);
+  const ovulationDay = analysis.ovulationDay;
+  const fertileWindowDays = Array.isArray(analysis.fertileWindowDays) ? analysis.fertileWindowDays : null;
+  const anchorDate = isValidIsoDate(analysis.anchorDate) ? analysis.anchorDate : null;
+
+  // Monday-first grid start: the Monday on or before the 1st of the month.
+  const firstDayMs = Date.UTC(year, monthIndex, 1);
+  const firstWeekday = new Date(firstDayMs).getUTCDay(); // 0=Sun .. 6=Sat
+  const gridStartMs = firstDayMs - ((firstWeekday + 6) % 7) * 86400000;
+
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const cellMs = gridStartMs + i * 86400000;
+    const cellDate = new Date(cellMs);
+    const dateIso = cellDate.toISOString().slice(0, 10);
+    const inMonth = cellDate.getUTCFullYear() === year && cellDate.getUTCMonth() === monthIndex;
+    const isToday = referenceDate !== null && referenceDate !== undefined && dateIso === referenceDate;
+
+    // Logged data for this date (BRIEF §3.1 dailyLogs contract).
+    const entry = Object.prototype.hasOwnProperty.call(dailyLogs, dateIso) ? dailyLogs[dateIso] : null;
+    const entryIsObject = entry !== null && typeof entry === "object" && !Array.isArray(entry);
+    const flow = entryIsObject && typeof entry.flow === "string" ? entry.flow : null;
+    const energy = entryIsObject && Number.isInteger(entry.energy) && entry.energy >= 1 && entry.energy <= 5
+      ? entry.energy
+      : null;
+    const hasSymptoms = !!(entryIsObject && Array.isArray(entry.symptoms) && entry.symptoms.length > 0);
+
+    // Cycle position: canonical resolver first, anchor-projection fallback second.
+    let cycleDay = null;
+    let phase = null;
+    if (anchorDate !== null) {
+      const position = resolveDateCyclePosition(dateIso, analysis);
+      if (position && position.phase !== "unknown") {
+        cycleDay = position.cycleDay;
+        phase = position.phase;
+      } else {
+        // Fallback: regular L-day cycles projected from the anchor (m may be negative).
+        const rel = daysBetween(anchorDate, dateIso);
+        const m = Math.floor(rel / L);
+        const projectedStart = addDays(anchorDate, m * L);
+        cycleDay = daysBetween(projectedStart, dateIso) + 1;
+        phase = classifyCyclePhase(cycleDay, L, P, ovulationDay).phase;
+      }
+    }
+
+    // Predicted period: inside a projected window (m >= 0) AND no logged qualifying flow.
+    let isPredictedPeriod = false;
+    if (anchorDate !== null && cycleDay !== null && cycleDay <= P) {
+      const rel = daysBetween(anchorDate, dateIso);
+      if (rel >= 0 && !(flow !== null && QUALIFYING_FLOWS.has(flow))) {
+        isPredictedPeriod = true;
+      }
+    }
+
+    // Fertile / ovulation flags gated by profile.showFertileWindow (BRIEF §2.2 step 3).
+    let isFertile = false;
+    let isOvulation = false;
+    if (showFertileWindow && cycleDay !== null) {
+      if (fertileWindowDays && fertileWindowDays.length === 2) {
+        isFertile = cycleDay >= fertileWindowDays[0] && cycleDay <= fertileWindowDays[1];
+      }
+      if (Number.isFinite(ovulationDay)) {
+        isOvulation = cycleDay === ovulationDay;
+      }
+    }
+
+    cells.push({ dateIso, inMonth, isToday, flow, energy, hasSymptoms, isPredictedPeriod, isFertile, isOvulation, phase });
+  }
+
+  return { year, monthIndex, cells };
+}
+
+const MONTH_NAMES = Object.freeze([
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]);
+const WEEKDAY_NAMES = Object.freeze(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]); // Monday-first
+
+/**
+ * Render the interactive Calendar tab into `container` (BRIEF §2.1, §2.4).
+ * Replaces container content; prev/next/today navigation re-renders in place.
+ * Day buttons are >= 44px touch targets (app.css `.lf-btn` contract) and call
+ * `handlers.onSelectDate(dateIso)`; month navigation calls `handlers.onMonthChange(year, monthIndex)`.
+ *
+ * @param {Element} container host element (content is replaced).
+ * @param {object} state app state envelope.
+ * @param {object} analysis output of `analyzeCycles(state)`.
+ * @param {string|null} [referenceDate] strict YYYY-MM-DD "today" (null = no today highlight).
+ * @param {object} [handlers] { onSelectDate(dateIso), onMonthChange(year, monthIndex) }.
+ * @returns {{ destroy(): void }} controller for the shell.
+ */
+function renderCalendarView(container, state, analysis, referenceDate = null, handlers = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("renderCalendarView: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("renderCalendarView requires a DOM environment");
+  }
+  if (!state || typeof state !== "object") {
+    throw new Error("renderCalendarView: state is required");
+  }
+  if (!analysis || typeof analysis !== "object" || !Number.isFinite(analysis.predictedCycleLengthDays)) {
+    throw new Error("renderCalendarView: analysis from analyzeCycles(state) is required");
+  }
+  if (referenceDate !== null && referenceDate !== undefined) {
+    assertIsoDate(referenceDate, "renderCalendarView: referenceDate");
+  }
+
+  const h = handlers && typeof handlers === "object" ? handlers : {};
+
+  // Initial view month: referenceDate's month, else the current UTC month.
+  let viewYear;
+  let viewMonth;
+  if (referenceDate !== null && referenceDate !== undefined) {
+    viewYear = Number(referenceDate.slice(0, 4));
+    viewMonth = Number(referenceDate.slice(5, 7)) - 1;
+  } else {
+    const now = new Date();
+    viewYear = now.getUTCFullYear();
+    viewMonth = now.getUTCMonth();
+  }
+
+  const listeners = [];
+  const listen = (node, type, fn) => {
+    node.addEventListener(type, fn);
+    listeners.push(() => node.removeEventListener(type, fn));
+  };
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value);
+    }
+    for (const child of children) {
+      if (child === null || child === undefined) continue; // tolerate optional children
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return node;
+  }
+
+  function dayAriaLabel(cell) {
+    const parts = [cell.dateIso];
+    if (cell.flow !== null && cell.flow !== "none") parts.push(`${cell.flow} flow`);
+    if (cell.energy !== null) parts.push(`energy ${cell.energy}`);
+    if (cell.hasSymptoms) parts.push("symptoms logged");
+    if (cell.isToday) parts.push("today");
+    return parts.join(", ");
+  }
+
+  function render() {
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    const { cells } = buildMonthGrid(viewYear, viewMonth, state, analysis, referenceDate ?? null);
+
+    // --- Header: prev / month title / today / next (all >= 44px via .lf-btn) ---
+    const prevBtn = el("button", { class: "lf-btn lf-btn--ghost lf-cal-nav", type: "button", "aria-label": "Previous month", text: "‹" });
+    const nextBtn = el("button", { class: "lf-btn lf-btn--ghost lf-cal-nav", type: "button", "aria-label": "Next month", text: "›" });
+    const todayBtn = el("button", { class: "lf-btn lf-btn--ghost lf-cal-today", type: "button", text: "Today" });
+
+    listen(prevBtn, "click", () => navigate(viewYear, viewMonth - 1));
+    listen(nextBtn, "click", () => navigate(viewYear, viewMonth + 1));
+    listen(todayBtn, "click", () => {
+      if (referenceDate !== null && referenceDate !== undefined) {
+        navigate(Number(referenceDate.slice(0, 4)), Number(referenceDate.slice(5, 7)) - 1);
+      } else {
+        const now = new Date();
+        navigate(now.getUTCFullYear(), now.getUTCMonth());
+      }
+    });
+
+    function navigate(year, month) {
+      // Normalise month overflow into the year (handles prev/next across year boundaries).
+      const d = new Date(Date.UTC(year, month, 1));
+      viewYear = d.getUTCFullYear();
+      viewMonth = d.getUTCMonth();
+      render();
+      if (typeof h.onMonthChange === "function") h.onMonthChange(viewYear, viewMonth);
+    }
+
+    const header = el("div", { class: "lf-cal-header" }, [
+      prevBtn,
+      el("h2", { class: "lf-cal-title", "aria-live": "polite", text: `${MONTH_NAMES[viewMonth]} ${viewYear}` }),
+      todayBtn,
+      nextBtn,
+    ]);
+
+    // --- Weekday header row (Monday-first) ---
+    const weekdayRow = el("div", { class: "lf-cal-weekdays", "aria-hidden": "true" },
+      WEEKDAY_NAMES.map((name) => el("div", { class: "lf-cal-weekday", text: name })));
+
+    // --- 6×7 day grid ---
+    const weeks = [];
+    for (let w = 0; w < 6; w++) {
+      const rowCells = cells.slice(w * 7, (w + 1) * 7);
+      const row = el("div", { class: "lf-cal-week", role: "row" }, rowCells.map((cell) => {
+        if (!cell.inMonth) {
+          // Adjacent-month days: muted, non-interactive decoration.
+          return el("span", { class: "lf-cal-day lf-cal-day--out", "aria-hidden": "true", text: cell.dateIso.slice(8, 10) });
+        }
+
+        const classes = ["lf-cal-day"];
+        if (cell.isToday) classes.push("lf-cal-day--today");
+        if (cell.flow !== null && QUALIFYING_FLOWS.has(cell.flow)) classes.push("lf-cal-day--period");
+        if (cell.flow === "spotting") classes.push("lf-cal-day--spotting");
+        if (cell.isPredictedPeriod) classes.push("lf-cal-day--predicted-period");
+        if (cell.isFertile) classes.push("lf-cal-day--fertile");
+        if (cell.isOvulation) classes.push("lf-cal-day--ovulation");
+
+        const children = [el("span", { class: "lf-cal-daynum", text: cell.dateIso.slice(8, 10) })];
+        if (cell.energy !== null) {
+          // Energy dots 1..5 (BRIEF §2.4 quick check-in).
+          const dots = el("span", { class: "lf-energy-dots", "aria-hidden": "true" });
+          for (let e = 0; e < cell.energy; e++) {
+            dots.appendChild(el("span", { class: "lf-energy-dot" }));
+          }
+          children.push(dots);
+        }
+        if (cell.hasSymptoms) {
+          children.push(el("span", { class: "lf-cal-symptom-dot", "aria-hidden": "true", text: "•" }));
+        }
+
+        const dayBtn = el("button", {
+          class: classes.join(" "),
+          type: "button",
+          "data-date": cell.dateIso,
+          "aria-label": dayAriaLabel(cell),
+        }, children);
+        listen(dayBtn, "click", () => {
+          if (typeof h.onSelectDate === "function") h.onSelectDate(cell.dateIso);
+        });
+        return dayBtn;
+      }));
+      weeks.push(row);
+    }
+
+    const grid = el("div", { class: "lf-cal-grid" }, weeks);
+
+    container.appendChild(header);
+    container.appendChild(weekdayRow);
+    container.appendChild(grid);
+  }
+
+  render();
+
+  return {
+    destroy() {
+      for (const cleanup of listeners) cleanup();
+      listeners.length = 0;
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+    },
+  };
+}
+return Object.freeze({ buildMonthGrid, renderCalendarView });
+})();
+
+/* ===== src/ui/logDrawer.js ===== */
+__lfMods["src/ui/logDrawer.js"] = (() => { "use strict";
+// src/ui/logDrawer.js — LunaFlow slide-up daily log drawer (BRIEF §2.1, §2.4).
+// Pure Vanilla ESM: zero dependencies, zero network, zero external URLs, zero
+// localStorage writes. All persistence is delegated to handlers supplied by the
+// app shell (onSave / onDelete / onClose); this module never touches storage itself.
+//
+// Accessibility contract:
+// - role="dialog" + aria-modal="true", labelled by the visible title.
+// - Escape and backdrop click close the sheet via handlers.onClose().
+// - Focus moves into the sheet on open and is restored on close; Tab is trapped
+//   while open; chips expose aria-pressed state.
+// - Slide-up motion comes from animations.css `.lf-bottom-sheet` (already
+//   reduced-motion-safe); this module adds no animation of its own.
+
+const { FLOW_VALUES, isValidIsoDate, validateDailyLog } = __lfRequire("src/core/schema.js");
+const { MOOD_CATALOG, SYMPTOM_CATALOG } = __lfRequire("src/core/symptomKnowledge.js");
+
+/** Human label for a flow enum value (first letter capitalised; frozen enum order). */
+function flowLabel(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/**
+ * Open the slide-up daily log bottom sheet for one date.
+ *
+ * Save builds the canonical §3.1 entry `{ date, flow, energy, sleep, moods,
+ * symptoms, notes, updatedAt }` with an ISO-8601 UTC `updatedAt`, validates it
+ * through `validateDailyLog`, and emits it via `handlers.onSave(entry)` only
+ * when valid (validation errors are shown inside the sheet instead). Save does
+ * NOT auto-close: the shell owns the lifecycle and should close/destroy via the
+ * returned handle (or re-render) after persisting.
+ *
+ * @param {Element} container host element (the sheet is appended to it).
+ * @param {string} dateIso strict YYYY-MM-DD date being logged.
+ * @param {object|null|undefined} existingEntry current daily log entry for the date (null = new log).
+ * @param {object} [handlers] { onSave(entry), onDelete(dateIso), onClose() }.
+ * @returns {{ close(): void, destroy(): void }} controller (idempotent).
+ */
+function openLogDrawer(container, dateIso, existingEntry, handlers = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("openLogDrawer: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("openLogDrawer requires a DOM environment");
+  }
+  if (!isValidIsoDate(dateIso)) {
+    throw new TypeError(`openLogDrawer: dateIso must be a strict YYYY-MM-DD date, got ${String(dateIso)}`);
+  }
+  if (existingEntry !== null && existingEntry !== undefined && (typeof existingEntry !== "object" || Array.isArray(existingEntry))) {
+    throw new TypeError("openLogDrawer: existingEntry must be null, undefined, or a plain object");
+  }
+  const h = handlers && typeof handlers === "object" ? handlers : {};
+
+  // --- Draft state seeded from the existing entry (BRIEF §3.1 defaults) -------
+  const seed = existingEntry && typeof existingEntry === "object" ? existingEntry : null;
+  let flow = seed && typeof seed.flow === "string" && FLOW_VALUES.includes(seed.flow) ? seed.flow : "none";
+  let energy = seed && Number.isInteger(seed.energy) && seed.energy >= 1 && seed.energy <= 5 ? seed.energy : null;
+  let sleep = seed && Number.isInteger(seed.sleep) && seed.sleep >= 1 && seed.sleep <= 5 ? seed.sleep : null;
+  const moods = new Set(Array.isArray(seed?.moods) ? seed.moods.filter((id) => typeof id === "string") : []);
+  const symptoms = new Set(Array.isArray(seed?.symptoms) ? seed.symptoms.filter((id) => typeof id === "string") : []);
+  let notes = seed && typeof seed.notes === "string" ? seed.notes : "";
+
+  const previouslyFocused = typeof document.activeElement !== "undefined" ? document.activeElement : null;
+  let closed = false;
+  let onDocumentKey = null;
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else node.setAttribute(key, value);
+    }
+    for (const child of children) {
+      if (child === null || child === undefined) continue; // tolerate optional children
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return node;
+  }
+
+  // --- Chip helpers --------------------------------------------------------
+
+  /** Toggle-chip row for a catalog of { id, label } entries. */
+  function chipRow(catalog, selected, onToggle, groupName) {
+    const row = el("div", { class: "lf-chip-row", role: "group", "aria-label": groupName });
+    for (const item of catalog) {
+      const chip = el("button", {
+        class: "lf-chip",
+        type: "button",
+        "data-id": item.id,
+        "aria-pressed": selected.has(item.id) ? "true" : "false",
+        text: item.label,
+      });
+      chip.addEventListener("click", () => {
+        onToggle(item.id);
+        chip.setAttribute("aria-pressed", selected.has(item.id) ? "true" : "false");
+      });
+      row.appendChild(chip);
+    }
+    return row;
+  }
+
+  /** 1..5 rating row with a clear button (energy / sleep). */
+  function ratingRow(labelText, getValue, setValue, clearLabel = "Clear") {
+    const wrap = el("div", { class: "lf-rating" });
+    const label = el("span", { class: "lf-rating-label", id: `lunaflow-drawer-${labelText.toLowerCase()}-label`, text: labelText });
+    const buttons = el("div", { class: "lf-chip-row", role: "group", "aria-labelledby": label.id });
+    for (let value = 1; value <= 5; value++) {
+      const btn = el("button", {
+        class: "lf-chip lf-chip--rating",
+        type: "button",
+        "data-value": String(value),
+        "aria-pressed": getValue() === value ? "true" : "false",
+        text: String(value),
+      });
+      btn.addEventListener("click", () => {
+        setValue(getValue() === value ? null : value); // tap again to clear
+        for (const sibling of buttons.children) {
+          sibling.setAttribute("aria-pressed", Number(sibling.dataset.value) === getValue() ? "true" : "false");
+        }
+      });
+      buttons.appendChild(btn);
+    }
+    const clearBtn = el("button", { class: "lf-chip lf-chip--clear", type: "button", text: clearLabel });
+    clearBtn.addEventListener("click", () => {
+      setValue(null);
+      for (const sibling of buttons.children) {
+        sibling.setAttribute("aria-pressed", "false");
+      }
+    });
+    wrap.appendChild(label);
+    wrap.appendChild(buttons);
+    wrap.appendChild(clearBtn);
+    return wrap;
+  }
+
+  // --- Sheet construction ---------------------------------------------------
+
+  const titleId = "lunaflow-log-drawer-title";
+  const errorRegion = el("div", { class: "lf-sheet-errors", role: "alert", "aria-live": "assertive" });
+
+  const flowCatalog = FLOW_VALUES.map((value) => ({ id: value, label: flowLabel(value) }));
+  const flowRow = chipRow(flowCatalog, new Set([flow]), (id) => {
+    flow = id;
+  }, "Flow");
+  // Flow is single-select: reflect selection across all chips.
+  flowRow.addEventListener("click", () => {
+    for (const chip of flowRow.children) {
+      chip.setAttribute("aria-pressed", chip.dataset.id === flow ? "true" : "false");
+    }
+  });
+
+  const energyRow = ratingRow("Energy", () => energy, (v) => {
+    energy = v;
+  });
+  const sleepRow = ratingRow("Sleep", () => sleep, (v) => {
+    sleep = v;
+  });
+
+  const moodRow = chipRow(MOOD_CATALOG, moods, (id) => {
+    if (moods.has(id)) moods.delete(id);
+    else moods.add(id);
+  }, "Moods");
+
+  const symptomRow = chipRow(SYMPTOM_CATALOG, symptoms, (id) => {
+    if (symptoms.has(id)) symptoms.delete(id);
+    else symptoms.add(id);
+  }, "Symptoms");
+
+  const notesInput = el("textarea", {
+    class: "lf-input lf-sheet-notes",
+    rows: "3",
+    "aria-label": "Notes",
+    placeholder: "Optional notes…",
+  });
+  notesInput.value = notes;
+  notesInput.addEventListener("input", () => {
+    notes = notesInput.value;
+  });
+
+  function buildEntry() {
+    return {
+      date: dateIso,
+      flow,
+      energy,
+      sleep,
+      // Catalog order keeps arrays deterministic & unique (BRIEF §3.1).
+      moods: MOOD_CATALOG.filter((m) => moods.has(m.id)).map((m) => m.id),
+      symptoms: SYMPTOM_CATALOG.filter((s) => symptoms.has(s.id)).map((s) => s.id),
+      notes,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  function showErrors(errors) {
+    while (errorRegion.firstChild) errorRegion.removeChild(errorRegion.firstChild);
+    if (errors.length === 0) return;
+    const list = el("ul", {});
+    for (const message of errors) {
+      list.appendChild(el("li", { text: message }));
+    }
+    errorRegion.appendChild(list);
+  }
+
+  const saveBtn = el("button", { class: "lf-btn lf-sheet-save", type: "button", text: "Save" });
+  saveBtn.addEventListener("click", () => {
+    const entry = buildEntry();
+    const errors = validateDailyLog(dateIso, entry);
+    showErrors(errors);
+    if (errors.length > 0) return; // loud, in-sheet feedback; never emit invalid data
+    if (typeof h.onSave === "function") h.onSave(entry);
+    // NOTE: no auto-close — the shell persists state and decides via close()/destroy().
+  });
+
+  const footerChildren = [saveBtn];
+  if (seed !== null) {
+    const deleteBtn = el("button", { class: "lf-btn lf-btn--ghost lf-sheet-delete", type: "button", text: "Delete log" });
+    deleteBtn.addEventListener("click", () => {
+      if (typeof h.onDelete === "function") h.onDelete(dateIso);
+    });
+    footerChildren.push(deleteBtn);
+  }
+  const footer = el("div", { class: "lf-sheet-footer" }, footerChildren);
+
+  const closeButton = el("button", { class: "lf-btn lf-btn--ghost lf-sheet-close", type: "button", "aria-label": "Close", text: "×" });
+  closeButton.addEventListener("click", requestClose);
+
+  const title = el("h2", {
+    class: "lf-sheet-title",
+    id: titleId,
+    tabindex: "-1",
+    text: seed !== null ? `Log for ${dateIso}` : `New log for ${dateIso}`,
+  });
+
+  const sheet = el("section", {
+    class: "lf-bottom-sheet",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": titleId,
+  }, [
+    el("div", { class: "lf-sheet-header" }, [title, closeButton]),
+    el("div", { class: "lf-sheet-body" }, [
+      el("h3", { class: "lf-sheet-section", text: "Flow" }),
+      flowRow,
+      energyRow,
+      sleepRow,
+      el("h3", { class: "lf-sheet-section", text: "Moods" }),
+      moodRow,
+      el("h3", { class: "lf-sheet-section", text: "Symptoms" }),
+      symptomRow,
+      el("h3", { class: "lf-sheet-section", text: "Notes" }),
+      notesInput,
+      errorRegion,
+    ]),
+    footer,
+  ]);
+
+  const backdrop = el("div", { class: "lf-sheet-backdrop", "aria-hidden": "true" });
+  backdrop.addEventListener("click", requestClose);
+
+  function requestClose() {
+    if (closed) return;
+    close();
+    if (typeof h.onClose === "function") h.onClose();
+  }
+
+  function onKeydown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      requestClose();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    // Minimal focus trap: cycle Tab within the sheet.
+    const nodes = Array.from(sheet.querySelectorAll("button:not([disabled]), textarea"));
+    if (nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    const active = typeof document.activeElement !== "undefined" ? document.activeElement : null;
+    if (event.shiftKey && (active === first || !sheet.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    if (onDocumentKey !== null) {
+      document.removeEventListener("keydown", onDocumentKey, true);
+      onDocumentKey = null;
+    }
+    if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+    if (sheet.parentNode) sheet.parentNode.removeChild(sheet);
+    if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+      try {
+        previouslyFocused.focus();
+      } catch {
+        // Element may have been removed by a re-render; focus restoration is best-effort.
+      }
+    }
+  }
+
+  // Mount + open.
+  container.appendChild(backdrop);
+  container.appendChild(sheet);
+  onDocumentKey = onKeydown;
+  document.addEventListener("keydown", onDocumentKey, true);
+  title.focus();
+
+  return {
+    close() {
+      // Controller close(): detach without notifying handlers (shell-initiated).
+      if (closed) return;
+      closed = true;
+      if (onDocumentKey !== null) {
+        document.removeEventListener("keydown", onDocumentKey, true);
+        onDocumentKey = null;
+      }
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      if (sheet.parentNode) sheet.parentNode.removeChild(sheet);
+    },
+    destroy() {
+      this.close();
+    },
+  };
+}
+return Object.freeze({ openLogDrawer });
+})();
+
+/* ===== src/ui/insightsView.js ===== */
+__lfMods["src/ui/insightsView.js"] = (() => { "use strict";
+// src/ui/insightsView.js — LunaFlow Insights tab (BRIEF §2.4, §4.4).
+// Pure ES module: zero dependencies beyond the frozen core contract, zero
+// localStorage writes, zero network. Renders:
+//   1. Cycle forecast summary with ±uncertaintyBandDays band (analyzeCycles output)
+//   2. Six-cycle horizon (projectFutureCycles)
+//   3. Recurring symptom cards (analyzeSymptoms + generateInsights)
+//      with energy-delta indicators (meanEnergyWith/WithoutSymptom)
+//   4. WELLNESS_DISCLAIMER footer
+// All DOM access happens inside the exported render function only, so this
+// module is safe to import in Node tests.
+
+const { projectFutureCycles } = __lfRequire("src/core/cycleEngine.js");
+const { analyzeSymptoms, generateInsights } = __lfRequire("src/core/insightEngine.js");
+const { WELLNESS_DISCLAIMER, PHASE_GUIDES } = __lfRequire("src/core/symptomKnowledge.js");
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child === null || child === undefined) continue; // tolerate optional children
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function phaseLabel(phase) {
+  const guide = PHASE_GUIDES[phase];
+  return guide ? guide.label : "unknown phase";
+}
+
+function formatDelta(delta) {
+  if (delta === null || delta === undefined || !Number.isFinite(delta)) return null;
+  const sign = delta > 0 ? "+" : "";
+  return `${sign}${delta.toFixed(1)}`;
+}
+
+/**
+ * Render the Insights tab into `container`.
+ *
+ * @param {Element} container Host element (content is replaced).
+ * @param {object} state App state envelope (`state.profile`, `state.dailyLogs`).
+ * @param {object} analysis Output of `analyzeCycles(state, referenceDate)`.
+ * @param {string|null} referenceDate Strict YYYY-MM-DD "today" (null = cold start).
+ * @returns {{ destroy(): void }} controller for the shell.
+ */
+function renderInsightsView(container, state, analysis, referenceDate = null) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("renderInsightsView: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("renderInsightsView requires a DOM environment");
+  }
+  if (!state || typeof state !== "object") {
+    throw new Error("renderInsightsView: state is required");
+  }
+  if (!analysis || typeof analysis !== "object" || !Number.isFinite(analysis.predictedCycleLengthDays)) {
+    throw new Error("renderInsightsView: analysis from analyzeCycles(state) is required");
+  }
+
+  const dailyLogs = state.dailyLogs || {};
+  const logCount = Object.keys(dailyLogs).length;
+
+  const root = el("div", { class: "lf-insights-view" });
+
+  // --- 1. Cycle forecast summary (±uncertainty band) ----------------------
+  const forecastCard = el("section", { class: "lf-card lf-insights-forecast", "aria-labelledby": "lf-insights-forecast-title" }, [
+    el("h2", { id: "lf-insights-forecast-title", class: "lf-insights-title", text: "Cycle forecast" }),
+  ]);
+
+  if (analysis.anchorDate) {
+    const band = analysis.uncertaintyBandDays;
+    const basisNote =
+      analysis.validCycleLengths.length >= 2
+        ? `Based on your last ${Math.min(6, analysis.validCycleLengths.length)} completed cycle${Math.min(6, analysis.validCycleLengths.length) === 1 ? "" : "s"}.`
+        : "Not enough completed cycles yet — this forecast leans on your baseline settings.";
+
+    const rows = [
+      ["Predicted cycle length", `${analysis.predictedCycleLengthDays} days (±${band} day${band === 1 ? "" : "s"})`],
+      ["Predicted period duration", `${analysis.predictedPeriodDurationDays} day${analysis.predictedPeriodDurationDays === 1 ? "" : "s"}`],
+    ];
+    if (analysis.nextPredictedPeriodStart) {
+      rows.push(["Next period expected around", analysis.nextPredictedPeriodStart]);
+    }
+    rows.push(["Ovulation predicted at cycle day", String(analysis.ovulationDay)]);
+    rows.push([
+      "Fertile window (cycle days)",
+      `${analysis.fertileWindowDays[0]}–${analysis.fertileWindowDays[1]}`,
+    ]);
+
+    const dl = el("dl", { class: "lf-insights-facts" });
+    for (const [label, value] of rows) {
+      dl.appendChild(el("dt", { class: "lf-insights-fact-label", text: label }));
+      dl.appendChild(el("dd", { class: "lf-insights-fact-value", text: String(value) }));
+    }
+    forecastCard.appendChild(dl);
+    forecastCard.appendChild(
+      el("p", { class: "lf-insights-note", text: `Every date carries a ±${band}-day uncertainty band. ${basisNote}` })
+    );
+  } else {
+    forecastCard.appendChild(
+      el("p", {
+        class: "lf-insights-note",
+        text:
+          "No cycle data yet. Log a period day (Calendar → tap a date) or set your last period start in Settings to unlock forecasts.",
+      })
+    );
+  }
+  root.appendChild(forecastCard);
+
+  // --- 2. Six-cycle horizon ---------------------------------------------
+  const projections = projectFutureCycles(analysis, 6);
+  const horizonCard = el("section", { class: "lf-card", "aria-labelledby": "lf-insights-horizon-title" }, [
+    el("h2", { id: "lf-insights-horizon-title", class: "lf-insights-title", text: "Next 6 cycles" }),
+  ]);
+  if (projections.length > 0) {
+    const list = el("ul", { class: "lf-horizon-list" });
+    for (const proj of projections) {
+      list.appendChild(
+        el("li", { class: "lf-horizon-row" }, [
+          el("span", { class: "lf-horizon-cycle", text: `Cycle +${proj.cycleNumber}` }),
+          el("span", {
+            class: "lf-horizon-dates",
+            text:
+              `Period ${proj.startDate} → ${proj.endDate} · ` +
+              `ovulation ~${proj.ovulationDate} · fertile ${proj.fertileWindowStart} → ${proj.fertileWindowEnd}`,
+          }),
+        ])
+      );
+    }
+    horizonCard.appendChild(list);
+    horizonCard.appendChild(
+      el("p", {
+        class: "lf-insights-note",
+        text: `Projected from your latest cycle start (${analysis.anchorDate}) at ${analysis.predictedCycleLengthDays}-day spacing, ±${analysis.uncertaintyBandDays} day band.`,
+      })
+    );
+  } else {
+    horizonCard.appendChild(
+      el("p", { class: "lf-insights-note", text: "Horizon projections appear once a cycle anchor date exists." })
+    );
+  }
+  root.appendChild(horizonCard);
+
+  // --- 3. Recurring symptom cards + energy-delta indicators ---------------
+  const symptomStats = analyzeSymptoms(state, analysis);
+  const insights = generateInsights(state, referenceDate);
+
+  const symptomsCard = el("section", { class: "lf-card", "aria-labelledby": "lf-insights-symptoms-title" }, [
+    el("h2", { id: "lf-insights-symptoms-title", class: "lf-insights-title", text: "Patterns we noticed" }),
+  ]);
+
+  if (insights.length > 0) {
+    for (const insight of insights) {
+      const stats = symptomStats[insight.symptomId];
+      const metaParts = [];
+      if (stats && Number.isFinite(stats.crossCycleRecurrenceRate)) {
+        const pct = Math.round(stats.crossCycleRecurrenceRate * 100);
+        metaParts.push(`Seen in ${stats.cyclesWithSymptomInDominantPhase} of ${stats.totalObservedCycles} observed cycle${stats.totalObservedCycles === 1 ? "" : "s"} (${pct}%)`);
+      }
+      if (stats && stats.dominantPhase && stats.dominantPhase !== "unknown") {
+        metaParts.push(`Mostly in the ${phaseLabel(stats.dominantPhase).toLowerCase()}`);
+      }
+
+      const cardBody = [
+        el("h3", { class: "lf-insight-card-title", text: insight.title }),
+        el("p", { class: "lf-insight-card-message", text: insight.message }),
+      ];
+      if (metaParts.length > 0) {
+        cardBody.push(el("p", { class: "lf-insight-card-meta", text: metaParts.join(" · ") }));
+      }
+
+      // Energy-delta indicator (mean energy on symptom days vs without).
+      if (stats && stats.energyDelta !== null && stats.energyDelta !== undefined) {
+        const delta = stats.energyDelta;
+        const dir = delta > 0.25 ? "up" : delta < -0.25 ? "down" : "flat";
+        const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "●";
+        const words =
+          dir === "up"
+            ? "energy tends to be higher on days with this symptom"
+            : dir === "down"
+              ? "energy tends to be lower on days with this symptom"
+              : "energy looks similar on days with and without this symptom";
+        const withMean = stats.meanEnergyWithSymptom !== null ? stats.meanEnergyWithSymptom.toFixed(1) : "–";
+        const withoutMean = stats.meanEnergyWithoutSymptom !== null ? stats.meanEnergyWithoutSymptom.toFixed(1) : "–";
+        cardBody.appendChild(
+          el("p", { class: `lf-energy-delta lf-energy-delta--${dir}` }, [
+            el("span", { class: "lf-energy-delta-arrow", "aria-hidden": "true", text: arrow }),
+            el("span", {
+              text:
+                `Energy on symptom days: ${withMean}/5 vs ${withoutMean}/5 on other days (Δ ${formatDelta(delta)}) — ${words}.`,
+            }),
+          ])
+        );
+      }
+
+      symptomsCard.appendChild(el("article", { class: "lf-insight-card" }, cardBody));
+    }
+  } else if (logCount === 0) {
+    symptomsCard.appendChild(
+      el("p", {
+        class: "lf-insights-note",
+        text: "Nothing to analyse yet — log a few days in the Calendar and gentle patterns will appear here.",
+      })
+    );
+  } else {
+    symptomsCard.appendChild(
+      el("p", { class: "lf-insights-note", text: "No recurring symptom patterns yet — keep logging, patterns need at least two occurrences." })
+    );
+  }
+  root.appendChild(symptomsCard);
+
+  // --- 4. Wellness disclaimer --------------------------------------------
+  root.appendChild(el("p", { class: "lf-disclaimer lf-insights-disclaimer", text: WELLNESS_DISCLAIMER }));
+
+  container.textContent = "";
+  container.appendChild(root);
+  return { destroy() { root.remove(); } };
+}
+
+return Object.freeze({ renderInsightsView, default: renderInsightsView });
+})();
+
+/* ===== src/ui/backupModal.js ===== */
+__lfMods["src/ui/backupModal.js"] = (() => { "use strict";
+// src/ui/backupModal.js — LunaFlow Backup / Settings tab (BRIEF §2.3, §2.5).
+// Pure ES module: zero dependencies beyond the frozen core contract. All
+// persistence, mail handoff and file dialogs are delegated to handlers supplied
+// by the app shell; this module never touches localStorage or any network
+// endpoint itself. DOM access happens inside the exported render function only,
+// so the module is safe to import in Node tests.
+
+const { ONBOARDING_THEMES } = __lfRequire("src/ui/onboarding.js");
+const { serializeBackup, computeStateChecksum, parseAndVerifyBackup, mergeStates, replaceState, buildBackupFilename, buildMailtoBackupUrl } = __lfRequire("src/core/portability.js");
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child === null || child === undefined) continue; // tolerate optional children
+    node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function callHandler(handlers, name, ...args) {
+  if (handlers && typeof handlers[name] === "function") {
+    return handlers[name](...args);
+  }
+  return undefined;
+}
+
+/** Trigger a browser download of `text` as `filename` (Blob + object URL). */
+function triggerDownload(text, filename) {
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  // Revoke after the click has been handed to the browser.
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/**
+ * Render the Backup / Settings tab into `container`.
+ *
+ * Handler contract (all optional; the view degrades gracefully without them):
+ *   onThemeChange(themeId)            — theme selector click
+ *   onToggleHormoneWaves(v)           — display toggle
+ *   onToggleLhCurve(v)                — display toggle
+ *   onToggleFertileWindow(v)          — display toggle
+ *   onBackupEmailChange(emailHint)    — email hint input change
+ *   onEditOnboarding()                — edit/re-open first-run wizard
+ *   onImport(newState, mode)           — safe import result; mode is
+ *                                        "smart-merge" | "full-replace". `newState`
+ *                                        is already validated + merged/replaced by
+ *                                        src/core/portability.js pure functions.
+ *
+ * @param {Element} container Host element (content is replaced).
+ * @param {object} state App state envelope (`state.profile`, `state.dailyLogs`).
+ * @param {object} [handlers] Shell callbacks (see above).
+ * @returns {{ destroy(): void, openImportPicker(): void }} controller for the shell.
+ */
+function renderBackupSettingsView(container, state, handlers = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("renderBackupSettingsView: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("renderBackupSettingsView requires a DOM environment");
+  }
+  if (!state || typeof state !== "object" || !state.profile) {
+    throw new Error("renderBackupSettingsView: state with profile is required");
+  }
+
+  const profile = state.profile;
+  const listeners = [];
+  function listen(node, type, fn) {
+    node.addEventListener(type, fn);
+    listeners.push([node, type, fn]);
+  }
+
+  const root = el("div", { class: "lf-backup-view" });
+
+  // --- Theme selector (BRIEF §2.5 active v1.0 set) ------------------------
+  const themeCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-theme-title" }, [
+    el("h2", { id: "lf-backup-theme-title", class: "lf-insights-title", text: "Theme" }),
+  ]);
+  const themeGroup = el("div", { class: "lf-theme-picker", role: "radiogroup", "aria-label": "Theme" });
+  for (const themeId of ONBOARDING_THEMES) {
+    const btn = el("button", {
+      type: "button",
+      class: `lf-btn lf-btn--ghost lf-theme-option${themeId === profile.theme ? " lf-theme-option--active" : ""}`,
+      "data-theme-id": themeId,
+      role: "radio",
+      "aria-checked": String(themeId === profile.theme),
+      text: themeId,
+    });
+    listen(btn, "click", () => {
+      for (const other of themeGroup.querySelectorAll(".lf-theme-option")) {
+        const active = other.getAttribute("data-theme-id") === themeId;
+        other.setAttribute("aria-checked", String(active));
+        other.className = `lf-btn lf-btn--ghost lf-theme-option${active ? " lf-theme-option--active" : ""}`;
+      }
+      callHandler(handlers, "onThemeChange", themeId);
+    });
+    themeGroup.appendChild(btn);
+  }
+  themeCard.appendChild(themeGroup);
+  root.appendChild(themeCard);
+
+  // --- Display toggles ---------------------------------------------------
+  const displayCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-display-title" }, [
+    el("h2", { id: "lf-backup-display-title", class: "lf-insights-title", text: "Chart overlays" }),
+  ]);
+  function makeToggle(labelText, key, handlerName) {
+    const input = el("input", { type: "checkbox", id: `lf-settings-${key}` });
+    input.checked = profile[key] === true;
+    listen(input, "change", (ev) => {
+      callHandler(handlers, handlerName, ev.target.checked);
+    });
+    return el("label", { class: "lf-toggle", for: `lf-settings-${key}` }, [input, el("span", { text: labelText })]);
+  }
+  displayCard.appendChild(makeToggle("Show hormone wave curves", "showHormoneWaves", "onToggleHormoneWaves"));
+  displayCard.appendChild(makeToggle("Show LH curve overlay", "showLhCurve", "onToggleLhCurve"));
+  displayCard.appendChild(makeToggle("Show fertile window & ovulation", "showFertileWindow", "onToggleFertileWindow"));
+  root.appendChild(displayCard);
+
+  // --- Backup email hint + onboarding re-open ------------------------------
+  const identityCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-identity-title" }, [
+    el("h2", { id: "lf-backup-identity-title", class: "lf-insights-title", text: "Backup email hint" }),
+  ]);
+  const emailInput = el("input", {
+    class: "lf-input",
+    type: "email",
+    id: "lf-settings-backup-email",
+    value: typeof profile.backupEmailHint === "string" ? profile.backupEmailHint : "",
+    placeholder: "you@example.com (optional, stored locally only)",
+    maxlength: "254",
+  });
+  listen(emailInput, "change", () => {
+    callHandler(handlers, "onBackupEmailChange", emailInput.value.trim().slice(0, 254));
+  });
+  const editOnboardingBtn = el("button", {
+    type: "button",
+    class: "lf-btn lf-btn--ghost",
+    text: "Edit / re-open onboarding",
+  });
+  listen(editOnboardingBtn, "click", () => callHandler(handlers, "onEditOnboarding"));
+  identityCard.appendChild(el("p", { class: "lf-insights-note", text: "Used only to pre-fill the To: field of your own local email client when emailing yourself a backup. Nothing is ever sent automatically." }));
+  identityCard.appendChild(emailInput);
+  identityCard.appendChild(editOnboardingBtn);
+  root.appendChild(identityCard);
+
+  // --- Export section (1-tap download + email-to-another-device) -----------
+  const exportCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-export-title" }, [
+    el("h2", { id: "lf-backup-export-title", class: "lf-insights-title", text: "Export & move devices" }),
+  ]);
+  const exportStatus = el("p", { class: "lf-status", role: "status", "aria-live": "polite" });
+
+  function buildExport() {
+    const exportedAt = new Date().toISOString();
+    const json = serializeBackup(state, exportedAt); // throws loudly on invalid state (§6.2)
+    const filename = buildBackupFilename(exportedAt);
+    return { json, filename };
+  }
+
+  function emailSummaryText(json) {
+    let logCount = 0;
+    let checksum = "";
+    try {
+      const parsed = JSON.parse(json);
+      logCount = Object.keys(parsed.dailyLogs || {}).length;
+      checksum = typeof parsed.checksum === "string" ? parsed.checksum : "";
+    } catch (err) {
+      // serializeBackup guarantees valid JSON; keep the fallback explicit.
+    }
+    return (
+      `LunaFlow backup — ${logCount} daily log${logCount === 1 ? "" : "s"}.` +
+      (checksum ? ` Integrity checksum: ${checksum}.` : "") +
+      " To move to another device: 1) attach this file, 2) open LunaFlow on the target device, go to Backup > Safe Import and choose Full Replace (or Smart Merge)."
+    );
+  }
+
+  function handleEmailSend() {
+    let json;
+    let filename;
+    try {
+      ({ json, filename } = buildExport());
+    } catch (err) {
+      exportStatus.textContent = `Export failed: ${err.message}`;
+      exportStatus.className = "lf-status lf-status--error";
+      return;
+    }
+
+    const openMailtoFallback = () => {
+      triggerDownload(json, filename);
+      const mailtoUrl = buildMailtoBackupUrl(
+        { backupEmailHint: emailInput.value.trim() },
+        filename,
+        emailSummaryText(json)
+      );
+      window.location.href = mailtoUrl;
+      exportStatus.textContent = "";
+      exportStatus.className = "lf-status";
+      const instructions = el("div", { class: "lf-instructions", role: "status" }, [
+        el("p", { text: `Backup downloaded as ${filename}. Two steps to finish:` }),
+        el("ol", {} , [
+          el("li", { text: "Attach the downloaded .json file to the email draft that just opened (add it manually if your mail client did not open)." }),
+          el("li", { text: "On the other device, open LunaFlow → Backup → Safe Import, choose the file and pick Full Replace (or Smart Merge)." }),
+        ]),
+      ]);
+      exportCard.appendChild(instructions);
+    };
+
+    let file = null;
+    try {
+      file = new File([json], filename, { type: "application/json" });
+    } catch (err) {
+      file = null; // very old browsers: fall through to download + mailto path
+    }
+
+    if (file && typeof navigator !== "undefined" && typeof navigator.canShare === "function") {
+      let canShareFiles = false;
+      try {
+        canShareFiles = navigator.canShare({ files: [file] });
+      } catch (err) {
+        canShareFiles = false;
+      }
+      if (canShareFiles) {
+        navigator
+          .share({
+            files: [file],
+            title: "LunaFlow backup",
+            text: emailSummaryText(json),
+          })
+          .then(() => {
+            exportStatus.textContent = "Backup handed to your device's share sheet.";
+            exportStatus.className = "lf-status lf-status--ok";
+          })
+          .catch((err) => {
+            // User cancelled the share sheet: not an error, stay quiet but honest.
+            if (err && err.name === "AbortError") return;
+            openMailtoFallback();
+          });
+        return;
+      }
+    }
+    openMailtoFallback();
+  }
+
+  const downloadBtn = el("button", { type: "button", class: "lf-btn", text: "Download JSON backup (1-tap)" });
+  listen(downloadBtn, "click", () => {
+    let json;
+    let filename;
+    try {
+      ({ json, filename } = buildExport());
+    } catch (err) {
+      exportStatus.textContent = `Export failed: ${err.message}`;
+      exportStatus.className = "lf-status lf-status--error";
+      return;
+    }
+    triggerDownload(json, filename);
+    const checksum = computeStateChecksum(state);
+    exportStatus.textContent = `Downloaded ${filename} — integrity checksum ${checksum}.`;
+    exportStatus.className = "lf-status lf-status--ok";
+  });
+
+  const emailBtn = el("button", { type: "button", class: "lf-btn lf-btn--ghost", text: "Send to another device via email" });
+  listen(emailBtn, "click", handleEmailSend);
+
+  exportCard.appendChild(el("div", { class: "lf-backup-actions" }, [downloadBtn, emailBtn]));
+  exportCard.appendChild(exportStatus);
+  root.appendChild(exportCard);
+
+  // --- Safe import (file picker + drag-and-drop) ----------------------------
+  const importCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-import-title" }, [
+    el("h2", { id: "lf-backup-import-title", class: "lf-insights-title", text: "Safe import" }),
+  ]);
+  const importStatus = el("p", { class: "lf-status", role: "status", "aria-live": "polite" });
+  const importPreviewHost = el("div", { class: "lf-import-preview-host" });
+  const fileInput = el("input", { type: "file", accept: ".json,application/json", id: "lf-import-file", hidden: "" });
+
+  function handleImportText(rawText) {
+    let incoming;
+    try {
+      incoming = parseAndVerifyBackup(rawText); // throws loudly on any failure (§6.2)
+    } catch (err) {
+      importPreviewHost.textContent = "";
+      importStatus.textContent = `Import rejected: ${err.message}`;
+      importStatus.className = "lf-status lf-status--error";
+      return;
+    }
+
+    const dates = Object.keys(incoming.dailyLogs).sort();
+    const span = dates.length > 0 ? `${dates[0]} → ${dates[dates.length - 1]}` : "no daily logs";
+    const checksum = computeStateChecksum(incoming);
+
+    importPreviewHost.textContent = "";
+    importStatus.textContent = "";
+    importStatus.className = "lf-status";
+
+    const summary = el("dl", { class: "lf-insights-facts" }, [
+      el("dt", { class: "lf-insights-fact-label", text: "Daily logs" }),
+      el("dd", { class: "lf-insights-fact-value", text: String(dates.length) }),
+      el("dt", { class: "lf-insights-fact-label", text: "Date span" }),
+      el("dd", { class: "lf-insights-fact-value", text: span }),
+      el("dt", { class: "lf-insights-fact-label", text: "Integrity checksum" }),
+      el("dd", { class: "lf-insights-fact-value lf-status--ok", text: `verified (${checksum})` }),
+      el("dt", { class: "lf-insights-fact-label", text: "Incoming onboarding" }),
+      el("dd", { class: "lf-insights-fact-value", text: incoming.profile.onboardingCompleted === true ? "completed" : "not completed" }),
+    ]);
+
+    const mergeBtn = el("button", { type: "button", class: "lf-btn", text: "Smart Merge" });
+    listen(mergeBtn, "click", () => {
+      try {
+        const merged = mergeStates(state, incoming); // pure; validates both sides
+        callHandler(handlers, "onImport", merged, "smart-merge");
+        importStatus.textContent = "Smart Merge applied.";
+        importStatus.className = "lf-status lf-status--ok";
+      } catch (err) {
+        importStatus.textContent = `Merge failed: ${err.message}`;
+        importStatus.className = "lf-status lf-status--error";
+      }
+    });
+
+    const replaceBtn = el("button", { type: "button", class: "lf-btn lf-btn--ghost lf-btn--danger", text: "Full Replace" });
+    listen(replaceBtn, "click", () => {
+      try {
+        const replaced = replaceState(incoming); // pure; validates the payload
+        callHandler(handlers, "onImport", replaced, "full-replace");
+        importStatus.textContent = "Full Replace applied.";
+        importStatus.className = "lf-status lf-status--ok";
+      } catch (err) {
+        importStatus.textContent = `Replace failed: ${err.message}`;
+        importStatus.className = "lf-status lf-status--error";
+      }
+    });
+
+    importPreviewHost.appendChild(summary);
+    importPreviewHost.appendChild(el("div", { class: "lf-backup-actions" }, [mergeBtn, replaceBtn]));
+  }
+
+  const dropzone = el("div", {
+    class: "lf-dropzone",
+    role: "button",
+    tabindex: "0",
+    "aria-label": "Choose a backup .json file or drop one here",
+    text: "Drop a lunaflow-backup-*.json file here, or tap to choose",
+  });
+  listen(dropzone, "click", () => fileInput.click());
+  listen(dropzone, "keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      fileInput.click();
+    }
+  });
+  listen(dropzone, "dragover", (ev) => {
+    ev.preventDefault();
+    dropzone.classList.add("lf-dropzone--dragover");
+  });
+  listen(dropzone, "dragleave", () => {
+    dropzone.classList.remove("lf-dropzone--dragover");
+  });
+  listen(dropzone, "drop", (ev) => {
+    ev.preventDefault();
+    dropzone.classList.remove("lf-dropzone--dragover");
+    const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    listen(reader, "load", () => handleImportText(String(reader.result)));
+    listen(reader, "error", () => {
+      importStatus.textContent = "Import rejected: could not read the dropped file.";
+      importStatus.className = "lf-status lf-status--error";
+    });
+    reader.readAsText(file);
+  });
+  listen(fileInput, "change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    listen(reader, "load", () => handleImportText(String(reader.result)));
+    listen(reader, "error", () => {
+      importStatus.textContent = "Import rejected: could not read the chosen file.";
+      importStatus.className = "lf-status lf-status--error";
+    });
+    reader.readAsText(file);
+  });
+
+  importCard.appendChild(dropzone);
+  importCard.appendChild(fileInput);
+  importCard.appendChild(importStatus);
+  importCard.appendChild(importPreviewHost);
+  root.appendChild(importCard);
+
+  container.textContent = "";
+  container.appendChild(root);
+
+  return {
+    destroy() {
+      for (const [node, type, fn] of listeners) node.removeEventListener(type, fn);
+      listeners.length = 0;
+      root.remove();
+    },
+    openImportPicker() {
+      fileInput.click();
+    },
+  };
+}
+
+return Object.freeze({ renderBackupSettingsView, default: renderBackupSettingsView });
+})();
+
+/* ===== src/ui/main.js ===== */
+__lfMods["src/ui/main.js"] = (() => { "use strict";
+// src/ui/main.js — LunaFlow app shell (Chunk 2D wiring).
+// Pure ES module: zero dependencies beyond the frozen core + sibling UI modules.
+// Owns the ONLY localStorage persistence point (STORAGE_KEY "lunaflow.v1.state"),
+// the document theme attribute, first-run onboarding, the bottom tab bar
+// (Today / Calendar / Insights / Backup) and every view's handler wiring.
+// All DOM access happens inside startApp() (guarded for Node imports/tests).
+
+const { SCHEMA_VERSION, createDefaultState, validateState } = __lfRequire("src/core/schema.js");
+const { STORAGE_KEY, canonicalStringify, mergeStates, replaceState } = __lfRequire("src/core/portability.js");
+const { analyzeCycles } = __lfRequire("src/core/cycleEngine.js");
+const { renderOnboardingWizard } = __lfRequire("src/ui/onboarding.js");
+const { renderTodayView } = __lfRequire("src/ui/todayView.js");
+const { renderCalendarView } = __lfRequire("src/ui/calendarView.js");
+const { openLogDrawer } = __lfRequire("src/ui/logDrawer.js");
+const { renderInsightsView } = __lfRequire("src/ui/insightsView.js");
+const { renderBackupSettingsView } = __lfRequire("src/ui/backupModal.js");
+
+const TABS = Object.freeze([
+  Object.freeze({ id: "today", label: "Today", icon: "🌙" }),
+  Object.freeze({ id: "calendar", label: "Calendar", icon: "📅" }),
+  Object.freeze({ id: "insights", label: "Insights", icon: "✨" }),
+  Object.freeze({ id: "backup", label: "Backup", icon: "💾" }),
+]);
+
+/** Canonical app "today": current UTC calendar date (YYYY-MM-DD). */
+function utcToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function loadState() {
+  try {
+    if (typeof localStorage === "undefined") return createDefaultState();
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const errors = validateState(parsed);
+    if (errors.length > 0) {
+      // Loud, not silent: corrupt storage is surfaced to the console and the
+      // app starts from a fresh default state rather than crashing.
+      console.warn("lunaflow: stored state failed validation, starting fresh:", errors);
+      return createDefaultState();
+    }
+    return parsed;
+  } catch (err) {
+    console.warn("lunaflow: could not read stored state, starting fresh:", err);
+    return createDefaultState();
+  }
+}
+
+/**
+ * Boot the LunaFlow app shell.
+ * @param {Element} [rootEl] Optional host element (default: #lf-app-root or a
+ *   new .lf-app div appended to <body>).
+ * @returns {{ getState(): object, persist(): void }} controller for tests/tools.
+ */
+function startApp(rootEl) {
+  if (typeof document === "undefined" || typeof window === "undefined") {
+    throw new Error("startApp requires a DOM environment");
+  }
+
+  let state = loadState();
+  const referenceDate = utcToday();
+
+  // --- Persistence: the single localStorage write point ---------------------
+  function persist() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        canonicalStringify({
+          schemaVersion: SCHEMA_VERSION,
+          profile: state.profile,
+          dailyLogs: state.dailyLogs,
+        })
+      );
+    } catch (err) {
+      // Loud but non-fatal: quota/private-mode failures must not brick the UI.
+      console.error("lunaflow: storage write failed:", err);
+    }
+  }
+
+  function patchProfile(patch) {
+    state.profile = { ...state.profile, ...patch };
+    persist();
+  }
+
+  function applyTheme() {
+    const theme = typeof state.profile.theme === "string" ? state.profile.theme : "soft-light";
+    document.documentElement.dataset.theme = theme;
+  }
+
+  // --- Chrome: main host + bottom tab bar ---------------------------------
+  const root = rootEl || document.getElementById("lf-app-root");
+  if (!root) {
+    throw new Error("startApp: #lf-app-root not found (pass an explicit root element)");
+  }
+  root.classList.add("lf-app");
+
+  const mainHost = document.createElement("main");
+  mainHost.className = "lf-main";
+  mainHost.id = "lf-main-host";
+  root.appendChild(mainHost);
+
+  const tabbar = document.createElement("nav");
+  tabbar.className = "lf-tabbar";
+  tabbar.setAttribute("aria-label", "Main navigation");
+  const tabbarInner = document.createElement("div");
+  tabbarInner.className = "lf-tabbar-inner";
+  tabbar.appendChild(tabbarInner);
+  root.appendChild(tabbar);
+
+  let currentTabId = "today";
+  let currentController = null; // { destroy() } of the mounted view
+  let drawerController = null; // logDrawer controller (only one at a time)
+  let backupController = null; // backup view controller (for openImportPicker)
+
+  function closeDrawer() {
+    if (drawerController) {
+      const ctrl = drawerController;
+      drawerController = null;
+      ctrl.close();
+    }
+  }
+
+  function rerenderCurrentTab() {
+    renderTab(currentTabId);
+  }
+
+  function openDrawerForDate(dateIso) {
+    closeDrawer(); // only one drawer at a time (Chunk 2C handoff note)
+    const existing = Object.prototype.hasOwnProperty.call(state.dailyLogs, dateIso)
+      ? state.dailyLogs[dateIso]
+      : null;
+    drawerController = openLogDrawer(document.body, dateIso, existing, {
+      onSave(entry) {
+        state.dailyLogs[entry.date] = entry;
+        persist();
+        closeDrawer();
+        rerenderCurrentTab();
+      },
+      onDelete(dateIsoToRemove) {
+        delete state.dailyLogs[dateIsoToRemove];
+        persist();
+        closeDrawer();
+        rerenderCurrentTab();
+      },
+      onClose() {
+        drawerController = null;
+      },
+    });
+  }
+
+  // --- Tab renderers ------------------------------------------------------
+  const tabRenderers = {
+    today() {
+      currentController = renderTodayView(mainHost, state, analyzeCycles(state, referenceDate), referenceDate, {
+        onQuickLog() {
+          openDrawerForDate(referenceDate);
+        },
+        onToggleHormoneWaves(v) {
+          patchProfile({ showHormoneWaves: v });
+        },
+        onToggleLhCurve(v) {
+          patchProfile({ showLhCurve: v });
+        },
+        onToggleFertileWindow(v) {
+          patchProfile({ showFertileWindow: v });
+        },
+      });
+    },
+    calendar() {
+      currentController = renderCalendarView(mainHost, state, analyzeCycles(state, referenceDate), referenceDate, {
+        onSelectDate(dateIso) {
+          openDrawerForDate(dateIso);
+        },
+      });
+    },
+    insights() {
+      currentController = renderInsightsView(mainHost, state, analyzeCycles(state, referenceDate), referenceDate);
+    },
+    backup() {
+      backupController = renderBackupSettingsView(mainHost, state, {
+        onThemeChange(themeId) {
+          patchProfile({ theme: themeId });
+          applyTheme();
+          // Shark fin/shark presence is decided at chart build time from the
+          // theme (Chunk 2B handoff note), so remount the Today view when it
+          // is the visible tab. Other views use var() tokens only.
+          if (currentTabId === "today") rerenderCurrentTab();
+        },
+        onToggleHormoneWaves(v) {
+          patchProfile({ showHormoneWaves: v });
+        },
+        onToggleLhCurve(v) {
+          patchProfile({ showLhCurve: v });
+        },
+        onToggleFertileWindow(v) {
+          patchProfile({ showFertileWindow: v });
+        },
+        onBackupEmailChange(emailHint) {
+          patchProfile({ backupEmailHint: emailHint });
+        },
+        onEditOnboarding() {
+          showOnboarding();
+        },
+        onImport(newlyValidatedState, mode) {
+          // `newlyValidatedState` already passed mergeStates/replaceState in
+          // backupModal.js (pure core functions); the shell owns persistence.
+          state = mode === "smart-merge" ? mergeStates(state, newlyValidatedState) : replaceState(newlyValidatedState);
+          persist();
+          applyTheme();
+          rerenderCurrentTab();
+        },
+      });
+    },
+  };
+
+  function renderTab(tabId) {
+    if (!Object.prototype.hasOwnProperty.call(tabRenderers, tabId)) {
+      throw new Error(`startApp: unknown tab "${tabId}"`);
+    }
+    currentTabId = tabId;
+    for (const btn of tabbarInner.querySelectorAll(".lf-tab")) {
+      btn.setAttribute("aria-selected", String(btn.getAttribute("data-tab") === tabId));
+    }
+    if (currentController && typeof currentController.destroy === "function") {
+      currentController.destroy();
+    }
+    currentController = null;
+    mainHost.textContent = "";
+    tabRenderers[tabId]();
+  }
+
+  function buildTabbar() {
+    tabbarInner.textContent = "";
+    for (const tab of TABS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lf-tab";
+      btn.setAttribute("data-tab", tab.id);
+      btn.setAttribute("aria-selected", String(tab.id === currentTabId));
+      const icon = document.createElement("span");
+      icon.className = "lf-tab-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = tab.icon;
+      const label = document.createElement("span");
+      label.className = "lf-tab-label";
+      label.textContent = tab.label;
+      btn.appendChild(icon);
+      btn.appendChild(label);
+      btn.addEventListener("click", () => renderTab(tab.id));
+      tabbarInner.appendChild(btn);
+    }
+  }
+
+  // --- First-run onboarding (BRIEF §2.2) -----------------------------------
+  function showOnboarding() {
+    tabbar.hidden = true;
+    mainHost.textContent = "";
+    if (currentController && typeof currentController.destroy === "function") {
+      currentController.destroy();
+    }
+    currentController = null;
+    renderOnboardingWizard(mainHost, state, {
+      onComplete(profilePatch) {
+        patchProfile({ ...profilePatch, onboardingCompleted: true });
+        applyTheme();
+        showApp();
+      },
+      onSkip() {
+        // Skipping dismisses the wizard for good; it stays re-openable from
+        // Backup → "Edit / re-open onboarding" (BRIEF §2.2).
+        patchProfile({ onboardingCompleted: true });
+        showApp();
+      },
+      onImportRequest() {
+        showApp();
+        renderTab("backup");
+        if (backupController) backupController.openImportPicker();
+      },
+      onThemePreview(themeId) {
+        // Live preview only; persisted when the wizard completes.
+        document.documentElement.dataset.theme = themeId;
+      },
+    });
+  }
+
+  function showApp() {
+    tabbar.hidden = false;
+    buildTabbar();
+    renderTab(currentTabId);
+  }
+
+  applyTheme();
+  if (state.profile.onboardingCompleted !== true) {
+    showOnboarding();
+  } else {
+    showApp();
+  }
+
+  return {
+    getState() {
+      return state;
+    },
+    persist,
+  };
+}
+
+
+// Auto-start in a real browser (bundled single file or dev shell). Guarded so
+// Node test imports of this module have zero side effects.
+if (typeof document !== "undefined" && typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => startApp(), { once: true });
+  } else {
+    startApp();
+  }
+}
+return Object.freeze({ startApp, default: startApp });
+})();
+</script>
+</body>
+</html>
