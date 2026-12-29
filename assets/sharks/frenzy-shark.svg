@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="0 0 240 240">
+  <title>LunaFlow frenzy shark</title>
+  <g id="shark-tail">
+    <path d="M72 118 C64 100 52 80 36 66 C33 64 31 67 33 70 C44 90 50 108 50 124 C49 140 43 156 35 170 C34 173 37 175 40 172 C54 158 65 144 72 134 Z" fill="#617386"/>
+    <path d="M50 124 C49 140 43 156 35 170 C34 173 37 175 40 172 C54 158 65 144 72 134 Z" fill="#4b5c6e" opacity="0.65"/>
+  </g>
+  <g id="shark-body">
+    <path d="M56 126 C70 96 116 83 158 87 C184 89 202 103 210 119 C206 135 190 153 154 159 C114 165 72 152 56 126 Z" fill="#617386"/>
+    <path d="M78 142 C106 154 156 156 188 142 C180 151 168 157 154 159 C120 164 96 156 78 142 Z" fill="#dce4eb"/>
+    <path d="M56 126 C72 97 118 84 160 88 C182 90 198 101 208 115 C186 104 154 96 122 98 C94 100 72 110 62 128 Z" fill="#4b5c6e" opacity="0.35"/>
+    <path d="M100 96 C106 74 118 52 136 42 C139 40 142 42 140 47 C135 64 139 79 149 92 Z" fill="#617386"/>
+    <path d="M122 148 C118 164 109 178 96 186 C93 188 94 190 98 189 C117 185 135 171 144 154 Z" fill="#4b5c6e"/>
+    <g>
+      <path d="M140 112 C138 118.667 138 125.333 140 132" fill="none" stroke="#4b5c6e" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M147 114 C145 119.333 145 124.667 147 130" fill="none" stroke="#4b5c6e" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M154 116 C152 120 152 124 154 128" fill="none" stroke="#4b5c6e" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <path d="M168 134 C178 130 194 126 206 124 C202 137 192 146 177 146 C172 146 168 140 168 134 Z" fill="#352c36"/>
+    <path d="M174 142 C182 138 192 136 200 136 C194 143 186 146 177 146 Z" fill="#b84a5e" opacity="0.55"/>
+    <polygon points="173,133 177,140 181,131" fill="#ffffff"/>
+    <polygon points="181,131 185,139 189,129" fill="#ffffff"/>
+    <polygon points="189,129 194,137 197,127" fill="#ffffff"/>
+    <polygon points="197,127 201,133 204,125" fill="#ffffff"/>
+    <polygon points="176,145 180,139 184,145" fill="#ffffff"/>
+    <polygon points="185,145 189,138 193,144" fill="#ffffff"/>
+    <polygon points="194,143 197,137 200,141" fill="#ffffff"/>
+    <path d="M162 110 C168 113 176 113 181 110 C180 118 175 123 169 122 C164 121 162 116 162 110 Z" fill="#352c36"/>
+    <circle cx="171.5" cy="116" r="3.4" fill="#d8556b"/>
+    <circle cx="173.4" cy="114.2" r="1.5" fill="#ffffff"/>
+    <line x1="160" y1="107" x2="183" y2="113" fill="none" stroke="#352c36" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="192" cy="116" rx="6" ry="3" fill="#d8556b" opacity="0.28"/>
+  </g>
+  <g id="shark-fin">
+    <path d="M123 56 C128 49 133 44 138 42 C134 60 138 76 148 92 L131 92 C126 80 123 68 123 56 Z" fill="#4b5c6e" opacity="0.65"/>
+    <path d="M129 52 C132.333 48 135.333 45.333 138 44 C136.667 49.333 135.667 54 135 58 Z" fill="#b84a5e" opacity="0.4"/>
+  </g>
+</svg>

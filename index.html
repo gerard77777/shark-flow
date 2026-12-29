@@ -175,6 +175,141 @@
   animation: lf-shark-swim 18s linear infinite;
 }
 
+/* --- Folder-based shark mood stage (BRIEF §2.7 Addendum #3) ---------------- */
+
+/* Stage box: clips the orbiting figures to the chart card water area. */
+.lf-shark-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 96px;
+}
+
+/* Spotting slow-summon: 4.5s ease-in rise behind the wave swell, then the
+   slow 0.65x orbit takes over via --lf-orbit-speed. */
+@keyframes lf-shark-summon-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(130%) scale(0.55);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lf-shark-summon {
+  animation: lf-shark-summon-rise 4.5s ease-in both;
+}
+
+/* Water ripples during the summon (BRIEF §2.7: 0.0–1.2s). */
+@keyframes lf-shark-ripple-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.lf-shark-ripple {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 120px;
+  height: 34px;
+  margin-left: -60px;
+  pointer-events: none;
+}
+
+.lf-shark-ripple span {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent-secondary);
+  border-radius: 50%;
+  opacity: 0;
+  animation: lf-shark-ripple-ring 1.2s ease-out infinite;
+}
+
+.lf-shark-ripple span:nth-child(2) {
+  animation-delay: 0.4s;
+}
+
+.lf-shark-ripple span:nth-child(3) {
+  animation-delay: 0.8s;
+}
+
+/* Orbiting shark glide: duration driven by --lf-orbit-speed (angry choppy
+   1.25x–1.70x, peaceful calm 0.85x, summoning slow 0.65x). */
+@keyframes lf-shark-orbit-move {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(calc(100% + 30%));
+  }
+}
+
+.lf-shark-orbit {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 120px;
+  will-change: transform;
+  animation: lf-shark-orbit-move calc(22s / var(--lf-orbit-speed, 1)) linear infinite;
+}
+
+.lf-shark-orbit .lf-shark-frame,
+.lf-shark-orbit .lf-shark-fallback-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Second patrolling shark (angry intensity >= 2): offset lane + delay. */
+.lf-shark-orbit--patrol {
+  top: 44px;
+  width: 88px;
+  animation-delay: calc(-11s / var(--lf-orbit-speed, 1));
+  opacity: 0.75;
+}
+
+/* Faint distant fin when the period approaches (late luteal). */
+.lf-shark-distant-fin {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  width: 26px;
+  opacity: 0.5;
+  animation: lf-shark-bob 3.2s ease-in-out infinite;
+}
+
+.lf-shark-distant-fin svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Static mode (showSharkAnimations === false): park the figure, no motion. */
+.lf-shark-stage--static .lf-shark-orbit,
+.lf-shark-stage--static .lf-shark-summon {
+  animation: none;
+  transform: none;
+  opacity: 1;
+}
+
+.lf-shark-caption {
+  position: relative;
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* --- Accessibility: reduce-motion kill switch (BRIEF §2.1, §2.5) ------ */
 @media (prefers-reduced-motion: reduce) {
   .lf-phase-ring,
@@ -183,8 +318,21 @@
   .lf-bottom-sheet,
   .lf-shark-fin,
   .lf-shark-body,
-  .lf-shark-swimmer {
+  .lf-shark-swimmer,
+  .lf-shark-summon,
+  .lf-shark-ripple span,
+  .lf-shark-orbit,
+  .lf-shark-distant-fin {
     animation: none;
+  }
+
+  .lf-shark-summon {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lf-shark-ripple span {
+    opacity: 0.25;
   }
 
   .lf-hormone-path {
@@ -902,6 +1050,7 @@ body {
 </head>
 <body>
 <div id="lf-app-root" class="lf-app"></div>
+<script src="./assets/sharks/manifest.js"></script>
 <script>
 "use strict";
 const __lfMods = Object.create(null);
@@ -1063,6 +1212,7 @@ function validateProfile(profile) {
     "showFertileWindow",
     "showLhCurve",
     "showHormoneWaves",
+    "showSharkAnimations",
   ];
   for (const field of boolFields) {
     if (profile[field] !== undefined && typeof profile[field] !== "boolean") {
@@ -1361,14 +1511,14 @@ function replaceState(incomingState) {
   return normalizeState(incomingState);
 }
 
-/** Deterministic backup filename: `lunaflow-backup-YYYY-MM-DD.json`.
+/** Deterministic backup filename: `sharkflow-backup-YYYY-MM-DD.json`.
  *  Accepts `YYYY-MM-DD` or any full ISO-8601 timestamp; throws on invalid date. */
 function buildBackupFilename(dateIso) {
   const datePart = typeof dateIso === "string" ? dateIso.slice(0, 10) : "";
   if (!isValidIsoDate(datePart)) {
     throw new Error(`buildBackupFilename: invalid date "${String(dateIso)}"`);
   }
-  return `lunaflow-backup-${datePart}.json`;
+  return `sharkflow-backup-${datePart}.json`;
 }
 
 /** Build a `mailto:` URL for the email-to-another-device flow (BRIEF §2.3).
@@ -1378,7 +1528,7 @@ function buildMailtoBackupUrl(profile, filename, summary) {
     profile !== null && typeof profile === "object" && typeof profile.backupEmailHint === "string"
       ? profile.backupEmailHint.trim()
       : "";
-  const subject = `LunaFlow backup - ${typeof filename === "string" ? filename : ""}`;
+  const subject = `Shark Flow backup - ${typeof filename === "string" ? filename : ""}`;
   const body = typeof summary === "string" ? summary : "";
   const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return `mailto:${encodeURIComponent(to)}?${query}`;
@@ -2187,6 +2337,86 @@ function generateCycleCurve(analysis, dailyLogs = {}) {
   return curve;
 }
 
+// --- Shark mood state (BRIEF §2.7 Addendum #3) ---
+
+/** Strict flow enum; anything else normalizes to "none". */
+const SHARK_FLOW_ENUM = ["none", "spotting", "light", "medium", "heavy"];
+/** Strict phase enum; anything else normalizes to "follicular". */
+const SHARK_PHASE_ENUM = ["menstrual", "follicular", "ovulatory", "luteal"];
+/** Active-period flow -> [intensity, orbitSpeedMultiplier] (BRIEF §2.7 priority 1). */
+const SHARK_FLOW_TABLE = { light: [1, 1.25], medium: [2, 1.45], heavy: [3, 1.7] };
+
+/**
+ * Resolve the deterministic shark mood state (BRIEF §2.7 Addendum #3).
+ * Pure & DOM-free — safe to import in Node with zero globals.
+ *
+ * Strict priority order:
+ *   1. flow in ["light","medium","heavy"]            -> angry   (intensity/orbit per flow table)
+ *   2. flow === "spotting"                            -> summoning (slow summon; overrides predicted menstrual phase)
+ *   3. phase === "menstrual" && flow === "none"         -> angry   (period week unlogged)
+ *   4. all other days                                    -> peaceful (approachingPeriod iff subPhase === "late_luteal")
+ *
+ * Null safety: invalid/missing/null flow normalizes to "none"; invalid/missing/null
+ * phase normalizes to "follicular". Never throws, never returns NaN.
+ */
+function resolveSharkMoodState(input = {}) {
+  const src = (input !== null && typeof input === "object") ? input : {};
+
+  // Normalize flow: anything outside the strict enum becomes "none".
+  const flow = SHARK_FLOW_ENUM.includes(src.flow) ? src.flow : "none";
+  // Normalize phase: anything outside the strict enum becomes "follicular".
+  const phase = SHARK_PHASE_ENUM.includes(src.phase) ? src.phase : "follicular";
+  const subPhase = (typeof src.subPhase === "string") ? src.subPhase : null;
+
+  // Priority 1: active period flow logged -> angry.
+  if (flow === "light" || flow === "medium" || flow === "heavy") {
+    const [intensity, orbitSpeedMultiplier] = SHARK_FLOW_TABLE[flow];
+    return {
+      mood: "angry",
+      slot: "shark_angry",
+      intensity,
+      orbitSpeedMultiplier,
+      summonAnimation: false,
+      approachingPeriod: false,
+    };
+  }
+
+  // Priority 2: spotting -> slow summon (takes precedence over predicted menstrual phase).
+  if (flow === "spotting") {
+    return {
+      mood: "summoning",
+      slot: "shark_summon",
+      intensity: 1,
+      orbitSpeedMultiplier: 0.65,
+      summonAnimation: true,
+      summonDurationMs: 4500,
+      approachingPeriod: false,
+    };
+  }
+
+  // Priority 3: period week unlogged -> angry.
+  if (phase === "menstrual" && flow === "none") {
+    return {
+      mood: "angry",
+      slot: "shark_angry",
+      intensity: 1,
+      orbitSpeedMultiplier: 1.25,
+      summonAnimation: false,
+      approachingPeriod: false,
+    };
+  }
+
+  // Priority 4: all other days -> peaceful.
+  return {
+    mood: "peaceful",
+    slot: "shark_peaceful",
+    intensity: 1,
+    orbitSpeedMultiplier: 0.85,
+    summonAnimation: false,
+    approachingPeriod: subPhase === "late_luteal",
+  };
+}
+
 // --- Internal helpers (not exported) ---
 
 function clamp(min, max, value) {
@@ -2237,7 +2467,7 @@ function classifyCyclePhase(cycleDay, cycleLength, periodDuration, ovulationDay)
   }
   return { phase: "luteal", subPhase: "mid_luteal" };
 }
-return Object.freeze({ evaluateHormonesAtDay, computePersonalEnergyCalibration, generateCycleCurve });
+return Object.freeze({ evaluateHormonesAtDay, computePersonalEnergyCalibration, generateCycleCurve, resolveSharkMoodState });
 })();
 
 /* ===== src/core/symptomKnowledge.js ===== */
@@ -3148,6 +3378,311 @@ function mountHormoneChart(container, curve, options = {}) {
 return Object.freeze({ computeSharkFinScale, buildHormoneChartSvg, mountHormoneChart });
 })();
 
+/* ===== src/ui/sharkStage.js ===== */
+__lfMods["src/ui/sharkStage.js"] = (() => { "use strict";
+// src/ui/sharkStage.js — LunaFlow folder-based shark mood stage (BRIEF §2.7 Addendum #3).
+// Pure Vanilla ESM: zero dependencies, zero network, zero external URLs.
+// DOM-free AT IMPORT TIME — every document/window touch happens inside
+// mountSharkStage(), so this module is safe to import in Node tests.
+//
+// Asset strategy (zero-CORS under file://):
+//   - assets/sharks/manifest.js sets window.LUNAFLOW_SHARK_MANIFEST (classic
+//     script tag, zero network calls). This module reads that global at mount time.
+//   - Frames load via <img src="./assets/sharks/..."> relative paths.
+//   - Any image error falls back to a built-in minimal pastel inline SVG so a
+//     broken icon is impossible (SHARK_FALLBACK_SVGS).
+
+const { resolveSharkMoodState } = __lfRequire("src/core/hormoneModel.js");
+
+// --- Built-in fallbacks (minimal pastel inline SVG, no xmlns literals) -------
+// Inline <svg> inside an HTML document needs no namespace declaration, which
+// keeps the zero-external-URL guarantee exact for this module's source.
+
+/** Playful angry shark: crimson-tinted body, jagged dorsal, angry eye. */
+const FALLBACK_ANGRY =
+  `<svg class="lf-shark-fallback-svg" viewBox="0 0 240 240" role="img" aria-label="Angry shark">` +
+  `<ellipse cx="120" cy="150" rx="92" ry="34" fill="#C94A5A" opacity="0.18"/>` +
+  `<path d="M 40 120 C 66 96, 118 88, 158 100 C 186 108, 204 118, 210 126 C 200 136, 178 146, 150 150 C 112 156, 66 148, 40 120 Z" fill="#C94A5A"/>` +
+  `<path d="M 40 120 L 16 96 L 26 120 L 16 144 Z" fill="#C94A5A"/>` +
+  `<path d="M 108 96 L 122 70 L 134 94 Z" fill="#B03A4A"/>` +
+  `<circle cx="176" cy="116" r="5" fill="#2b2b33"/>` +
+  `<path d="M 168 104 L 184 110" stroke="#2b2b33" stroke-width="4" stroke-linecap="round"/>` +
+  `</svg>`;
+
+/** Calm peaceful shark: soft teal glide silhouette, sleepy eye. */
+const FALLBACK_PEACEFUL =
+  `<svg class="lf-shark-fallback-svg" viewBox="0 0 240 240" role="img" aria-label="Peaceful shark">` +
+  `<ellipse cx="120" cy="150" rx="92" ry="30" fill="#7FB5B5" opacity="0.18"/>` +
+  `<path d="M 44 122 C 70 100, 120 94, 158 104 C 184 111, 202 120, 208 128 C 198 137, 176 145, 148 149 C 110 154, 70 146, 44 122 Z" fill="#7FB5B5"/>` +
+  `<path d="M 44 122 L 22 102 L 30 122 L 22 142 Z" fill="#7FB5B5"/>` +
+  `<path d="M 110 100 L 122 78 L 132 98 Z" fill="#6A9E9E"/>` +
+  `<circle cx="174" cy="118" r="4" fill="#2b2b33"/>` +
+  `<path d="M 166 126 Q 174 130 182 126" fill="none" stroke="#2b2b33" stroke-width="3" stroke-linecap="round"/>` +
+  `</svg>`;
+
+/** Mysterious summoning shark: indigo rise silhouette, wide eye. */
+const FALLBACK_SUMMONING =
+  `<svg class="lf-shark-fallback-svg" viewBox="0 0 240 240" role="img" aria-label="Shark being summoned">` +
+  `<ellipse cx="120" cy="156" rx="88" ry="28" fill="#6B7CC4" opacity="0.16"/>` +
+  `<path d="M 46 124 C 72 100, 122 92, 160 102 C 186 109, 204 119, 210 127 C 200 137, 178 146, 150 150 C 112 155, 72 148, 46 124 Z" fill="#6B7CC4"/>` +
+  `<path d="M 46 124 L 24 104 L 32 124 L 24 144 Z" fill="#6B7CC4"/>` +
+  `<path d="M 112 98 L 124 74 L 134 96 Z" fill="#5A6AAE"/>` +
+  `<circle cx="176" cy="117" r="6" fill="#2b2b33"/>` +
+  `<circle cx="178" cy="115" r="2" fill="#ffffff"/>` +
+  `</svg>`;
+
+/**
+ * Built-in minimal pastel inline SVG fallbacks keyed by mood. Used when the
+ * folder manifest is unavailable or an ArtCraft frame fails to load — a broken
+ * icon is impossible by construction.
+ */
+const SHARK_FALLBACK_SVGS = Object.freeze({
+  angry: FALLBACK_ANGRY,
+  peaceful: FALLBACK_PEACEFUL,
+  summoning: FALLBACK_SUMMONING,
+});
+
+const MOOD_FALLBACK_KEY = { angry: "angry", peaceful: "peaceful", summoning: "summoning" };
+
+/** Safe accessor: window.LUNAFLOW_SHARK_MANIFEST when it exists, else null. */
+function readGlobalManifest() {
+  if (typeof window !== "undefined" && window.LUNAFLOW_SHARK_MANIFEST && typeof window.LUNAFLOW_SHARK_MANIFEST === "object") {
+    return window.LUNAFLOW_SHARK_MANIFEST;
+  }
+  return null;
+}
+
+/**
+ * Resolve the src for one frame of a manifest slot. Pure & DOM-free.
+ *
+ * @param {string} slotName e.g. "shark_angry" | "shark_peaceful" | "shark_summon".
+ * @param {number} frameIndex 0-based; clamped into [0, frames.length - 1].
+ * @param {object|null} manifest window.LUNAFLOW_SHARK_MANIFEST shape (or null).
+ * @returns {string|null} "./assets/sharks/<frame>" or null when unavailable.
+ */
+function resolveSharkAssetSrc(slotName, frameIndex = 0, manifest = null) {
+  if (typeof slotName !== "string" || slotName.length === 0) return null;
+  const m = manifest && typeof manifest === "object" ? manifest : null;
+  const slots = m && typeof m.slots === "object" ? m.slots : null;
+  if (!slots) return null;
+  const slot = Object.prototype.hasOwnProperty.call(slots, slotName) ? slots[slotName] : null;
+  if (!slot || typeof slot !== "object") return null;
+  const frames = Array.isArray(slot.frames) ? slot.frames : null;
+  if (!frames || frames.length === 0) return null;
+  let idx = Number.isFinite(frameIndex) ? Math.trunc(frameIndex) : 0;
+  idx = Math.max(0, Math.min(frames.length - 1, idx));
+  const frame = frames[idx];
+  if (typeof frame !== "string" || frame.length === 0) return null;
+  return `./assets/sharks/${frame.replace(/^\.\//, "")}`;
+}
+
+/** Normalize a mood-state input: accept a full state object or {flow, phase, subPhase}. */
+function normalizeMoodState(moodState) {
+  if (moodState && typeof moodState === "object" && typeof moodState.mood === "string") {
+    return moodState;
+  }
+  return resolveSharkMoodState(moodState || {});
+}
+
+function esc(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Fallback markup for a mood (inline pastel SVG or empty string). */
+function fallbackMarkupFor(mood) {
+  const key = MOOD_FALLBACK_KEY[mood];
+  return key && SHARK_FALLBACK_SVGS[key] ? SHARK_FALLBACK_SVGS[key] : "";
+}
+
+/**
+ * Build the shark stage as a pure HTML string (Node-testable, zero external
+ * URLs). Mood contract comes from resolveSharkMoodState (BRIEF §2.7):
+ *   - angry: choppy orbit at --lf-orbit-speed = orbitSpeedMultiplier; a second
+ *     patrolling shark appears when intensity >= 2.
+ *   - summoning: 4.5s slow-summon rise (.lf-shark-summon) + playful caption.
+ *   - peaceful: gentle glide; faint distant right-side fin when approachingPeriod.
+ *
+ * @param {object} moodState output of resolveSharkMoodState (or {flow,phase,subPhase}).
+ * @param {object} options { manifest, showSharkAnimations } — manifest defaults to
+ *        window.LUNAFLOW_SHARK_MANIFEST when in a browser; showSharkAnimations defaults true.
+ * @returns {string} HTML markup for the stage.
+ */
+function buildSharkStageHtml(moodState, options = {}) {
+  const opts = options && typeof options === "object" ? options : {};
+  const mood = normalizeMoodState(moodState);
+  const manifest = opts.manifest !== undefined ? opts.manifest : readGlobalManifest();
+  const animationsEnabled = opts.showSharkAnimations !== false;
+
+  const slotName = typeof mood.slot === "string" ? mood.slot : "";
+  const orbitSpeed = Number.isFinite(mood.orbitSpeedMultiplier) && mood.orbitSpeedMultiplier > 0
+    ? mood.orbitSpeedMultiplier
+    : 1;
+  const intensity = Number.isFinite(mood.intensity) ? Math.max(0, Math.trunc(mood.intensity)) : 0;
+  const isSummoning = mood.mood === "summoning" || mood.summonAnimation === true;
+  const isAngry = mood.mood === "angry";
+  const showPatrolShark = isAngry && intensity >= 2;
+  const showDistantFin = mood.approachingPeriod === true;
+
+  // First frame src from the folder manifest, or null -> inline fallback SVG.
+  const firstSrc = resolveSharkAssetSrc(slotName, 0, manifest);
+  const framesJson = JSON.stringify(
+    Array.isArray(manifest && manifest.slots && manifest.slots[slotName] && manifest.slots[slotName].frames)
+      ? manifest.slots[slotName].frames.map((f) => `./assets/sharks/${String(f).replace(/^\.\//, "")}`)
+      : []
+  );
+
+  const stageClasses = ["lf-shark-stage", `lf-shark-stage--${esc(mood.mood)}`];
+  if (isSummoning) stageClasses.push("lf-shark-stage--summoning");
+  if (!animationsEnabled) stageClasses.push("lf-shark-stage--static");
+
+  const parts = [];
+  parts.push(
+    `<div class="${stageClasses.join(" ")}" data-mood="${esc(mood.mood)}" data-intensity="${intensity}" ` +
+      `data-slot="${esc(slotName)}" style="--lf-orbit-speed: ${orbitSpeed};">`
+  );
+
+  // Water ripples during the spotting slow-summon (0.0–1.2s per BRIEF §2.7).
+  if (isSummoning) {
+    parts.push(
+      `<div class="lf-shark-ripple" aria-hidden="true"><span></span><span></span><span></span></div>`
+    );
+  }
+
+  /** One orbiting shark figure (main or patrol variant). */
+  const sharkFigure = (variant) => {
+    const cls = ["lf-shark-orbit"];
+    if (variant === "patrol") cls.push("lf-shark-orbit--patrol");
+    if (isSummoning) cls.push("lf-shark-summon");
+    const img = firstSrc !== null
+      ? `<img class="lf-shark-frame" src="${esc(firstSrc)}" alt="" aria-hidden="true" ` +
+          `data-frames='${framesJson}' data-slot="${esc(slotName)}" draggable="false" />`
+      : fallbackMarkupFor(mood.mood) || "";
+    return `<div class="${cls.join(" ")}">${img}</div>`;
+  };
+
+  parts.push(sharkFigure("main"));
+  if (showPatrolShark) parts.push(sharkFigure("patrol"));
+
+  // Faint distant right-side fin when the period is approaching (late luteal).
+  if (showDistantFin) {
+    parts.push(
+      `<div class="lf-shark-distant-fin" aria-hidden="true">` +
+        `<svg viewBox="0 0 34 30" role="presentation"><path d="M 0 30 C 4 14, 9 2, 15 0 C 19 10, 26 22, 34 30 Z" ` +
+        `fill="var(--accent-secondary)" opacity="0.35"/></svg></div>`
+    );
+  }
+
+  // Playful caption for the spotting slow-summon mood.
+  if (isSummoning) {
+    parts.push(
+      `<p class="lf-shark-caption" role="status">Something big is on the way… 🦈</p>`
+    );
+  }
+
+  parts.push(`</div>`);
+  return parts.join("");
+}
+
+/** prefers-reduced-motion check, guarded for non-browser environments. */
+function prefersReducedMotion() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mount the shark mood stage into `container`. Reads window.LUNAFLOW_SHARK_MANIFEST
+ * (set by assets/sharks/manifest.js), cycles ArtCraft frames at the manifest fps,
+ * falls back to built-in pastel inline SVGs on any image error, and honours
+ * prefers-reduced-motion plus options.showSharkAnimations === false.
+ *
+ * @param {Element} container host element (content is replaced).
+ * @param {object} moodState output of resolveSharkMoodState (or {flow,phase,subPhase}).
+ * @param {object} options { manifest, showSharkAnimations }.
+ * @returns {{ destroy(): void }} controller for the shell.
+ */
+function mountSharkStage(container, moodState, options = {}) {
+  if (!container || typeof container.appendChild !== "function") {
+    throw new Error("mountSharkStage: container must be a DOM element");
+  }
+  if (typeof document === "undefined") {
+    throw new Error("mountSharkStage requires a DOM environment");
+  }
+
+  const opts = options && typeof options === "object" ? options : {};
+  const mood = normalizeMoodState(moodState);
+  const manifest = opts.manifest !== undefined ? opts.manifest : readGlobalManifest();
+  const animationsEnabled = opts.showSharkAnimations !== false && !prefersReducedMotion();
+
+  container.textContent = "";
+  container.insertAdjacentHTML("beforeend", buildSharkStageHtml(mood, { ...opts, manifest, showSharkAnimations: animationsEnabled }));
+
+  const stage = container.querySelector(".lf-shark-stage");
+  if (!stage) throw new Error("mountSharkStage: stage markup failed to parse");
+
+  // --- Graceful degradation: never show a broken icon -----------------------
+  const imgs = Array.from(stage.querySelectorAll("img.lf-shark-frame"));
+  let fallbackShown = false;
+  const showFallback = (img) => {
+    if (fallbackShown) return;
+    fallbackShown = true;
+    const holder = document.createElement("div");
+    holder.className = img.parentElement ? img.parentElement.className : "lf-shark-orbit";
+    holder.innerHTML = fallbackMarkupFor(mood.mood) || "";
+    if (img.parentElement) img.parentElement.replaceWith(holder);
+    else img.replaceWith(holder);
+  };
+  for (const img of imgs) {
+    img.addEventListener("error", () => showFallback(img), { once: true });
+  }
+
+  // --- Frame cycling at the manifest fps (BRIEF §2.7) -----------------------
+  const slotName = typeof mood.slot === "string" ? mood.slot : "";
+  const slot = manifest && manifest.slots && Object.prototype.hasOwnProperty.call(manifest.slots, slotName)
+    ? manifest.slots[slotName]
+    : null;
+  const frameCount = slot && Array.isArray(slot.frames) ? slot.frames.length : 0;
+  const fps = slot && Number.isFinite(slot.fps) && slot.fps > 0 ? slot.fps : 12;
+  const loops = slot ? slot.loop !== false : true;
+
+  let timer = null;
+  let frameIdx = 0;
+  const primaryImg = stage.querySelector("img.lf-shark-frame");
+
+  if (animationsEnabled && frameCount > 1 && primaryImg) {
+    const delayMs = Math.max(16, Math.round(1000 / fps));
+    timer = setInterval(() => {
+      frameIdx += 1;
+      if (frameIdx >= frameCount) {
+        if (!loops) {
+          clearInterval(timer);
+          timer = null;
+          return;
+        }
+        frameIdx = 0;
+      }
+      const src = resolveSharkAssetSrc(slotName, frameIdx, manifest);
+      if (src !== null) primaryImg.setAttribute("src", src);
+    }, delayMs);
+  }
+
+  return {
+    destroy() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      container.textContent = "";
+    },
+  };
+}
+
+return Object.freeze({ SHARK_FALLBACK_SVGS, resolveSharkAssetSrc, buildSharkStageHtml, mountSharkStage, default: mountSharkStage });
+})();
+
 /* ===== src/ui/todayView.js ===== */
 __lfMods["src/ui/todayView.js"] = (() => { "use strict";
 // src/ui/todayView.js — LunaFlow Today view (BRIEF §2.1, §2.4, §2.5).
@@ -3156,11 +3691,12 @@ __lfMods["src/ui/todayView.js"] = (() => { "use strict";
 // supplied by the app shell: onQuickLog(), onToggleHormoneWaves(v),
 // onToggleLhCurve(v), onToggleFertileWindow(v).
 
-const { generateCycleCurve } = __lfRequire("src/core/hormoneModel.js");
+const { generateCycleCurve, resolveSharkMoodState } = __lfRequire("src/core/hormoneModel.js");
 const { generateInsights } = __lfRequire("src/core/insightEngine.js");
 const { PHASE_GUIDES, WELLNESS_DISCLAIMER } = __lfRequire("src/core/symptomKnowledge.js");
 const { resolveDateCyclePosition } = __lfRequire("src/core/cycleEngine.js");
 const { mountHormoneChart, computeSharkFinScale } = __lfRequire("src/ui/hormoneChart.js");
+const { mountSharkStage } = __lfRequire("src/ui/sharkStage.js");
 
 const PHASE_RING_COLOR = {
   menstrual: "var(--accent-primary)",
@@ -3289,7 +3825,16 @@ function renderTodayView(container, state, analysis, referenceDate = null, handl
   ]);
   root.appendChild(headerCard);
 
-  // --- Hormone chart card with inline toggles (BRIEF §2.4, §2.5) -----------
+  // --- Shark Week mood stage (ArtCraft assets + graceful SVG fallback) ----
+  const todayFlow =
+    referenceDate && dailyLogs[referenceDate] && typeof dailyLogs[referenceDate].flow === "string"
+      ? dailyLogs[referenceDate].flow
+      : "none";
+  const sharkMood = resolveSharkMoodState({ phase, subPhase, flow: todayFlow });
+  const sharkStageHost = theme === "shark-week" ? el("div", { class: "lf-today-shark-stage" }) : null;
+  let sharkStageController = null;
+
+  // --- Hormone chart card (fertile/ovulation & LH toggles live in Backup/Settings back menu) ---
   const chartHost = el("div", { class: "lf-today-chart-host" });
   let chartController = null;
 
@@ -3308,6 +3853,12 @@ function renderTodayView(container, state, analysis, referenceDate = null, handl
   function remountChart() {
     if (chartController && typeof chartController.destroy === "function") chartController.destroy();
     chartController = mountHormoneChart(chartHost, curve, chartOptions());
+    if (sharkStageHost) {
+      if (sharkStageController && typeof sharkStageController.destroy === "function") sharkStageController.destroy();
+      sharkStageController = mountSharkStage(sharkStageHost, sharkMood, {
+        showSharkAnimations: profile.showSharkAnimations !== false,
+      });
+    }
   }
 
   function makeToggle(labelText, key, handlerName) {
@@ -3326,9 +3877,8 @@ function renderTodayView(container, state, analysis, referenceDate = null, handl
 
   const chartCard = el("section", { class: "lf-card", "aria-labelledby": "lf-today-chart-title" }, [
     el("h2", { id: "lf-today-chart-title", text: "Hormone waves" }),
+    sharkStageHost,
     makeToggle("Show hormone wave curves", "showHormoneWaves", "onToggleHormoneWaves"),
-    makeToggle("Show LH curve overlay", "showLhCurve", "onToggleLhCurve"),
-    makeToggle("Show fertile window", "showFertileWindow", "onToggleFertileWindow"),
     chartHost,
   ]);
   root.appendChild(chartCard);
@@ -3356,7 +3906,7 @@ function renderTodayView(container, state, analysis, referenceDate = null, handl
     root.appendChild(
       el("section", { class: "lf-card lf-card--inset" }, [
         el("h2", { text: "Symptom patterns" }),
-        el("p", { text: "No recurring symptom patterns yet — keep logging and LunaFlow will connect the dots for you." }),
+        el("p", { text: "No recurring symptom patterns yet — keep logging and Shark Flow will connect the dots for you." }),
       ])
     );
   } else {
@@ -3383,6 +3933,7 @@ function renderTodayView(container, state, analysis, referenceDate = null, handl
       for (const [node, type, fn] of listeners) node.removeEventListener(type, fn);
       listeners.length = 0;
       if (chartController && typeof chartController.destroy === "function") chartController.destroy();
+      if (sharkStageController && typeof sharkStageController.destroy === "function") sharkStageController.destroy();
       root.remove();
     },
   };
@@ -4399,21 +4950,23 @@ function renderBackupSettingsView(container, state, handlers = {}) {
   themeCard.appendChild(themeGroup);
   root.appendChild(themeCard);
 
-  // --- Display toggles ---------------------------------------------------
+  // --- Display toggles (saved in profile JSON) ---------------------------
   const displayCard = el("section", { class: "lf-card", "aria-labelledby": "lf-backup-display-title" }, [
-    el("h2", { id: "lf-backup-display-title", class: "lf-insights-title", text: "Chart overlays" }),
+    el("h2", { id: "lf-backup-display-title", class: "lf-insights-title", text: "Chart & shark settings" }),
+    el("p", { class: "lf-insights-note", text: "All toggles below are saved automatically on this device and inside your exported JSON backup." }),
   ]);
-  function makeToggle(labelText, key, handlerName) {
+  function makeToggle(labelText, key, handlerName, defaultVal = false) {
     const input = el("input", { type: "checkbox", id: `lf-settings-${key}` });
-    input.checked = profile[key] === true;
+    input.checked = profile[key] === undefined ? defaultVal : profile[key] === true;
     listen(input, "change", (ev) => {
       callHandler(handlers, handlerName, ev.target.checked);
     });
     return el("label", { class: "lf-toggle", for: `lf-settings-${key}` }, [input, el("span", { text: labelText })]);
   }
-  displayCard.appendChild(makeToggle("Show hormone wave curves", "showHormoneWaves", "onToggleHormoneWaves"));
-  displayCard.appendChild(makeToggle("Show LH curve overlay", "showLhCurve", "onToggleLhCurve"));
-  displayCard.appendChild(makeToggle("Show fertile window & ovulation", "showFertileWindow", "onToggleFertileWindow"));
+  displayCard.appendChild(makeToggle("Show hormone wave curves", "showHormoneWaves", "onToggleHormoneWaves", true));
+  displayCard.appendChild(makeToggle("Show LH curve overlay", "showLhCurve", "onToggleLhCurve", false));
+  displayCard.appendChild(makeToggle("Show fertile window & ovulation", "showFertileWindow", "onToggleFertileWindow", true));
+  displayCard.appendChild(makeToggle("Show shark mood animations", "showSharkAnimations", "onToggleSharkAnimations", true));
   root.appendChild(displayCard);
 
   // --- Backup email hint + onboarding re-open ------------------------------
@@ -4734,20 +5287,28 @@ function utcToday() {
 
 function loadState() {
   try {
-    if (typeof localStorage === "undefined") return createDefaultState();
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultState();
-    const parsed = JSON.parse(raw);
-    const errors = validateState(parsed);
-    if (errors.length > 0) {
-      // Loud, not silent: corrupt storage is surfaced to the console and the
-      // app starts from a fresh default state rather than crashing.
-      console.warn("lunaflow: stored state failed validation, starting fresh:", errors);
-      return createDefaultState();
+    if (typeof localStorage !== "undefined") {
+      // Check current key (and new Shark Flow alias key) so saved local data
+      // is always restored automatically and never re-onboards.
+      const keys = [STORAGE_KEY, "sharkflow.v1.state"];
+      for (const k of keys) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const errors = validateState(parsed);
+        if (errors.length === 0) return parsed;
+        console.warn(`sharkflow: stored state under ${k} failed validation:`, errors);
+      }
     }
-    return parsed;
+    // Optional local sibling backup script (`window.SHARKFLOW_LOCAL_BACKUP`,
+    // works over file:// with zero CORS/CSP errors).
+    if (typeof window !== "undefined" && window.SHARKFLOW_LOCAL_BACKUP) {
+      const candidate = window.SHARKFLOW_LOCAL_BACKUP;
+      if (validateState(candidate).length === 0) return candidate;
+    }
+    return createDefaultState();
   } catch (err) {
-    console.warn("lunaflow: could not read stored state, starting fresh:", err);
+    console.warn("sharkflow: could not read stored state, starting fresh:", err);
     return createDefaultState();
   }
 }
@@ -4870,6 +5431,9 @@ function startApp(rootEl) {
         onToggleFertileWindow(v) {
           patchProfile({ showFertileWindow: v });
         },
+        onToggleSharkAnimations(v) {
+          patchProfile({ showSharkAnimations: v });
+        },
       });
     },
     calendar() {
@@ -4900,6 +5464,9 @@ function startApp(rootEl) {
         },
         onToggleFertileWindow(v) {
           patchProfile({ showFertileWindow: v });
+        },
+        onToggleSharkAnimations(v) {
+          patchProfile({ showSharkAnimations: v });
         },
         onBackupEmailChange(emailHint) {
           patchProfile({ backupEmailHint: emailHint });
